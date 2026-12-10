@@ -1,0 +1,14 @@
+{
+  "name": "bitcent-consensus-node",
+  "version": "1.0.0",
+  "description": "Proof-of-Work (dSHA256) consensus node for Bitcent (BCT)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "license": "MIT"
+}
