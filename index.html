@@ -1,0 +1,3830 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Bitcent (BCT) Miner • Browser Consensus Node</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700;800&display=swap');
+
+    :root {
+      --bg-shell: #070a12;
+      --bg-card: #101624;
+      --bg-surface: #161f33;
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --border-accent: rgba(168, 85, 247, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    input, textarea {
+      user-select: text;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 50% 42%, rgba(139, 92, 246, 0.16), transparent 55%),
+        radial-gradient(circle at 80% 10%, rgba(245, 158, 11, 0.08), transparent 45%),
+        var(--bg-shell);
+      color: #f8fafc;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .app-frame {
+      background: linear-gradient(180deg, #131a2b 0%, #0b0f19 100%);
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .panel-dark {
+      background: rgba(15, 22, 36, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+    }
+
+    .coin-halo {
+      background: radial-gradient(circle, rgba(147, 51, 234, 0.28) 0%, rgba(245, 158, 11, 0.08) 52%, transparent 72%);
+    }
+
+    @keyframes spinDashed {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .dashed-orbit {
+      animation: spinDashed 24s linear infinite;
+    }
+
+    .dashed-orbit.mining-active {
+      animation: spinDashed 5s linear infinite;
+    }
+
+    .coin-btn {
+      transition: transform 0.13s cubic-bezier(0.22, 1, 0.36, 1), filter 0.2s ease;
+      filter: drop-shadow(0 16px 36px rgba(124, 58, 237, 0.55));
+    }
+
+    .coin-btn:hover {
+      filter: drop-shadow(0 14px 34px rgba(168, 85, 247, 0.62));
+    }
+
+    .coin-btn:active, .coin-btn.is-pressed {
+      transform: scale(0.94);
+    }
+
+    .amber-cta {
+      background: linear-gradient(90deg, #d97706 0%, #f59e0b 52%, #fbbf24 100%);
+      color: #090d16;
+      box-shadow: 0 8px 24px rgba(245, 158, 11, 0.28);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+
+    .amber-cta:hover:not(:disabled) {
+      filter: brightness(1.06);
+    }
+
+    .amber-cta:active:not(:disabled) {
+      transform: scale(0.985);
+    }
+
+    .action-tile {
+      background: linear-gradient(180deg, rgba(24, 33, 52, 0.92) 0%, rgba(14, 20, 33, 0.96) 100%);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .action-tile:hover:not(:disabled) {
+      border-color: rgba(168, 85, 247, 0.45);
+      background: linear-gradient(180deg, rgba(31, 43, 68, 0.96) 0%, rgba(17, 24, 39, 0.98) 100%);
+    }
+
+    .action-tile:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    button:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body class="flex items-center justify-center p-2 sm:p-4">
+
+  <!-- MAIN NO-SCROLL SINGLE CARD CONTAINER -->
+  <div id="appCard" class="app-frame relative w-full max-w-[430px] h-full max-h-[820px] rounded-[28px] flex flex-col justify-between px-4 py-3 sm:px-5 sm:py-3.5 overflow-hidden">
+
+    <!-- TOP HEADER BAR -->
+    <header class="flex items-center justify-between gap-2 shrink-0 z-10">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button id="btnHeaderLogoInfo" type="button" onclick="openAboutCoinModal()" aria-label="About Bitcent (BCT)" title="Bitcent (BCT) Info" class="w-[52px] h-[52px] rounded-full flex items-center justify-center shrink-0 cursor-pointer transition-transform duration-150 hover:scale-105 active:scale-95 focus:outline-none">
+          <svg class="w-full h-full" viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+              <radialGradient id="hdrPurpleCoin" cx="38%" cy="30%" r="72%">
+                <stop offset="0%" stop-color="#9b51ff" />
+                <stop offset="55%" stop-color="#6d1ce8" />
+                <stop offset="100%" stop-color="#370682" />
+              </radialGradient>
+              <filter id="hdrCoinShadow" x="-20%" y="-20%" width="140%" height="140%">
+                <feDropShadow dx="0" dy="3.5" stdDeviation="2.8" flood-color="#14032b" flood-opacity="0.6" />
+              </filter>
+            </defs>
+            <circle cx="120" cy="120" r="116" fill="url(#hdrPurpleCoin)" />
+            <g transform="translate(120, 120) rotate(13) translate(-120, -120)" fill="#ffffff" filter="url(#hdrCoinShadow)">
+              <rect x="130" y="61" width="13" height="24" rx="2.5" />
+              <path fill-rule="evenodd" clip-rule="evenodd"
+                d="M 76 62 H 112 V 93 C 119.5 86 129.5 82.5 142 82.5 C 167.5 82.5 185 100.5 185 127 C 185 153.5 167.5 171.5 142 171.5 H 76 V 158.5 H 83.5 C 87.5 158.5 90 156 90 152 V 81.5 C 90 77.5 87.5 75 83.5 75 H 76 V 62 Z
+                   M 137.5 103.5 C 122.5 103.5 112 113.2 112 127 C 112 140.8 122.5 150.5 137.5 150.5 C 152.5 150.5 162.5 140.8 162.5 127 C 162.5 113.2 152.5 103.5 137.5 103.5 Z" />
+              <rect x="108" y="169" width="13" height="24" rx="2.5" />
+              <rect x="130" y="169" width="13" height="24" rx="2.5" />
+            </g>
+          </svg>
+        </button>
+
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <span id="txtAppTitle" class="text-sm font-extrabold tracking-tight text-white truncate">Bitcent Miner</span>
+            <span class="mono text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-400/15 text-amber-300 border border-amber-400/30">BCT</span>
+          </div>
+          <button id="btnHeaderAddr" type="button" onclick="openWalletModal('welcome')" class="mono text-[10px] text-slate-400 hover:text-sky-300 truncate block max-w-[190px] text-left transition">
+            bct-not-connected
+          </button>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <div class="flex items-center rounded-full bg-slate-950/90 border border-slate-700/70 p-0.5">
+          <button id="btnLangEn" type="button" onclick="setLanguage('en')" class="px-2 py-0.5 rounded-full text-[10px] font-bold transition">EN</button>
+          <button id="btnLangId" type="button" onclick="setLanguage('id')" class="px-2 py-0.5 rounded-full text-[10px] font-bold transition">ID</button>
+        </div>
+
+        <button id="btnTopSettings" type="button" onclick="openSettingsModal()" aria-label="App & Node Settings" class="w-8 h-8 rounded-full panel-dark hover:border-violet-400/50 flex items-center justify-center text-slate-300 hover:text-white transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- CENTER INTERACTIVE MINING ZONE -->
+    <section class="flex-1 flex flex-col items-center justify-center relative my-0.5 min-h-0">
+      <div class="w-full panel-dark rounded-2xl px-3.5 py-2 mb-1.5 flex items-center justify-between gap-2 shrink-0">
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            <span id="txtValidationLabel" class="text-[10px] font-semibold text-amber-300 truncate">Consensus & Validation Active</span>
+          </div>
+          <div class="flex items-baseline gap-1.5 mt-0.5">
+            <span id="valBalanceBct" class="mono text-lg sm:text-xl font-extrabold text-white tracking-tight truncate">0.00000000</span>
+            <span class="mono text-[11px] font-bold text-amber-300">BCT</span>
+          </div>
+          <div id="valBalanceCent" class="mono text-[10px] text-slate-400 truncate">≈ 0 Cent</div>
+        </div>
+        <span id="pillTopHashrate" class="mono text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0">
+          0 H/s • PoW
+        </span>
+      </div>
+
+      <div class="relative flex items-center justify-center w-[200px] h-[200px] sm:w-[216px] sm:h-[216px]">
+        <div class="coin-halo absolute inset-0 rounded-full pointer-events-none"></div>
+        <svg id="orbitRingSvg" class="dashed-orbit absolute inset-1 w-[calc(100%-8px)] h-[calc(100%-8px)] pointer-events-none" viewBox="0 0 240 240">
+          <circle cx="120" cy="120" r="114" fill="none" stroke="rgba(245, 158, 11, 0.34)" stroke-width="1.5" stroke-dasharray="5 8" />
+        </svg>
+
+        <button id="btnBigCoin" type="button" onclick="handleCoinTap()" onpointerdown="handleCoinPointerDown()" onpointerup="handleCoinPointerUp()" onpointerleave="handleCoinPointerUp()" aria-label="Tap Bitcent Coin to Mine" class="coin-btn relative w-[188px] h-[188px] sm:w-[204px] sm:h-[204px] rounded-full flex items-center justify-center focus:outline-none">
+          <svg class="w-full h-full" viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+              <radialGradient id="heroPurpleCoin" cx="38%" cy="30%" r="72%">
+                <stop offset="0%" stop-color="#9b51ff" />
+                <stop offset="55%" stop-color="#6d1ce8" />
+                <stop offset="100%" stop-color="#370682" />
+              </radialGradient>
+              <filter id="heroCoinShadow" x="-20%" y="-20%" width="140%" height="140%">
+                <feDropShadow dx="0" dy="4" stdDeviation="3.2" flood-color="#14032b" flood-opacity="0.62" />
+              </filter>
+            </defs>
+            <circle cx="120" cy="120" r="116" fill="url(#heroPurpleCoin)" />
+            <g transform="translate(120, 120) rotate(13) translate(-120, -120)" fill="#ffffff" filter="url(#heroCoinShadow)">
+              <rect x="130" y="61" width="13" height="24" rx="2.5" />
+              <path fill-rule="evenodd" clip-rule="evenodd"
+                d="M 76 62 H 112 V 93 C 119.5 86 129.5 82.5 142 82.5 C 167.5 82.5 185 100.5 185 127 C 185 153.5 167.5 171.5 142 171.5 H 76 V 158.5 H 83.5 C 87.5 158.5 90 156 90 152 V 81.5 C 90 77.5 87.5 75 83.5 75 H 76 V 62 Z
+                   M 137.5 103.5 C 122.5 103.5 112 113.2 112 127 C 112 140.8 122.5 150.5 137.5 150.5 C 152.5 150.5 162.5 140.8 162.5 127 C 162.5 113.2 152.5 103.5 137.5 103.5 Z" />
+              <rect x="108" y="169" width="13" height="24" rx="2.5" />
+              <rect x="130" y="169" width="13" height="24" rx="2.5" />
+            </g>
+          </svg>
+        </button>
+      </div>
+
+      <button id="btnCoinPillCaption" type="button" onclick="handleCoinTap()" class="mt-1.5 inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-slate-900/90 hover:bg-slate-800/90 border border-slate-700/80 text-xs font-medium text-slate-200 transition">
+        <span id="dotCoinStatus" class="w-2 h-2 rounded-full bg-slate-400"></span>
+        <span id="txtCoinCaption">Tap coin to start mining</span>
+      </button>
+
+      <div id="statusToast" class="mt-1 mono text-[10px] text-emerald-300 text-center truncate max-w-full min-h-[14px]"></div>
+
+      <div id="liveMiniLogBox" class="mt-1 w-full rounded-xl bg-slate-950/90 border border-slate-800/90 px-2.5 py-1.5 mono text-[9.5px] leading-snug text-emerald-300 max-h-[54px] overflow-y-auto space-y-0.5">
+        <div class="text-slate-400">[READY] Tap coin or Mine 1 Block to start dSHA256 PoW...</div>
+      </div>
+    </section>
+
+    <!-- BOTTOM TELEMETRY & ACTION CONTROLS -->
+    <section class="flex flex-col gap-2 shrink-0 z-10">
+      <div class="grid grid-cols-2 gap-2">
+        <div class="panel-dark rounded-2xl px-3 py-2 flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-xl bg-amber-400/15 border border-amber-400/25 flex items-center justify-center text-amber-300 text-sm shrink-0">
+            ⚡
+          </div>
+          <div class="min-w-0">
+            <div id="lblStatHashrate" class="text-[10px] text-slate-400 truncate">Hashrate</div>
+            <div id="valStatHashrate" class="mono text-xs font-extrabold text-amber-300 truncate">0 H/s</div>
+          </div>
+        </div>
+
+        <div class="panel-dark rounded-2xl px-3 py-2 flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-xl bg-sky-400/15 border border-sky-400/25 flex items-center justify-center text-sky-300 text-sm shrink-0">
+            ⏱
+          </div>
+          <div class="min-w-0">
+            <div id="lblStatUptime" class="text-[10px] text-slate-400 truncate">Uptime • Diff 21</div>
+            <div id="valStatUptime" class="mono text-xs font-extrabold text-white truncate">00:00:00</div>
+          </div>
+        </div>
+      </div>
+
+      <button id="btnMineOneBlock" type="button" onclick="mineSingleBlockAction()" class="amber-cta w-full rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 font-extrabold">
+        <span class="flex items-center gap-1.5 text-xs sm:text-sm truncate">
+          <span>⚡</span>
+          <span id="txtMineOneLabel">Mine 1 Block (Eco)</span>
+        </span>
+        <span id="pillRewardInfo" class="mono text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-slate-950/25 text-slate-950 shrink-0">
+          +10 BCT / 2100
+        </span>
+      </button>
+
+      <div class="grid grid-cols-3 gap-2">
+        <button id="btnNavWallet" type="button" onclick="openWalletModal('details')" class="action-tile rounded-2xl py-2 px-2 flex flex-col items-center justify-center gap-0.5">
+          <span class="text-sm">🔑</span>
+          <span id="txtNavWallet" class="text-[11px] font-bold text-slate-200 truncate">Wallet / 12w</span>
+        </button>
+
+        <button id="btnNavHistory" type="button" onclick="openHistoryModal()" class="action-tile rounded-2xl py-2 px-2 flex flex-col items-center justify-center gap-0.5">
+          <span class="text-sm">📜</span>
+          <span id="txtNavHistory" class="text-[11px] font-bold text-slate-200 truncate">History</span>
+        </button>
+
+        <button id="btnNavSend" type="button" onclick="openSendModal()" class="action-tile rounded-2xl py-2 px-2 flex flex-col items-center justify-center gap-0.5 border-emerald-500/25">
+          <span class="text-sm">⚡</span>
+          <span id="txtNavSend" class="text-[11px] font-bold text-emerald-300 truncate">Send BCT</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- OVERLAY MODAL SYSTEM -->
+    <div id="modalBackdrop" class="hidden fixed inset-0 z-40 bg-slate-950/92 backdrop-blur-md p-3 sm:p-4 flex flex-col justify-between max-w-[430px] mx-auto max-h-[820px] rounded-[28px]">
+      <div class="flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2.5">
+          <svg class="w-[46px] h-[46px] shrink-0" viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+              <radialGradient id="modPurpleCoin" cx="38%" cy="30%" r="72%">
+                <stop offset="0%" stop-color="#9b51ff" />
+                <stop offset="55%" stop-color="#6d1ce8" />
+                <stop offset="100%" stop-color="#370682" />
+              </radialGradient>
+              <filter id="modCoinShadow" x="-20%" y="-20%" width="140%" height="140%">
+                <feDropShadow dx="0" dy="3.5" stdDeviation="2.8" flood-color="#14032b" flood-opacity="0.6" />
+              </filter>
+            </defs>
+            <circle cx="120" cy="120" r="116" fill="url(#modPurpleCoin)" />
+            <g transform="translate(120, 120) rotate(13) translate(-120, -120)" fill="#ffffff" filter="url(#modCoinShadow)">
+              <rect x="130" y="61" width="13" height="24" rx="2.5" />
+              <path fill-rule="evenodd" clip-rule="evenodd"
+                d="M 76 62 H 112 V 93 C 119.5 86 129.5 82.5 142 82.5 C 167.5 82.5 185 100.5 185 127 C 185 153.5 167.5 171.5 142 171.5 H 76 V 158.5 H 83.5 C 87.5 158.5 90 156 90 152 V 81.5 C 90 77.5 87.5 75 83.5 75 H 76 V 62 Z
+                   M 137.5 103.5 C 122.5 103.5 112 113.2 112 127 C 112 140.8 122.5 150.5 137.5 150.5 C 152.5 150.5 162.5 140.8 162.5 127 C 162.5 113.2 152.5 103.5 137.5 103.5 Z" />
+              <rect x="108" y="169" width="13" height="24" rx="2.5" />
+              <rect x="130" y="169" width="13" height="24" rx="2.5" />
+            </g>
+          </svg>
+          <h2 id="modalTitle" class="text-sm font-extrabold text-white">Bitcent Wallet</h2>
+        </div>
+        <button id="btnCloseModal" type="button" onclick="closeModal()" class="px-2.5 py-1 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">
+          ✕
+        </button>
+      </div>
+
+      <!-- MODAL VIEW A: WALLET WELCOME -->
+      <div id="modalViewWelcome" class="hidden flex-1 flex flex-col justify-between py-1.5 overflow-y-auto">
+        <div class="flex flex-col items-center text-center my-auto">
+          <svg class="w-[152px] h-[152px] mb-1.5" viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+              <radialGradient id="welPurpleCoin" cx="38%" cy="30%" r="72%">
+                <stop offset="0%" stop-color="#9b51ff" />
+                <stop offset="55%" stop-color="#6d1ce8" />
+                <stop offset="100%" stop-color="#370682" />
+              </radialGradient>
+              <filter id="welCoinShadow" x="-20%" y="-20%" width="140%" height="140%">
+                <feDropShadow dx="0" dy="3.8" stdDeviation="3" flood-color="#14032b" flood-opacity="0.6" />
+              </filter>
+            </defs>
+            <circle cx="120" cy="120" r="116" fill="url(#welPurpleCoin)" />
+            <g transform="translate(120, 120) rotate(13) translate(-120, -120)" fill="#ffffff" filter="url(#welCoinShadow)">
+              <rect x="130" y="61" width="13" height="24" rx="2.5" />
+              <path fill-rule="evenodd" clip-rule="evenodd"
+                d="M 76 62 H 112 V 93 C 119.5 86 129.5 82.5 142 82.5 C 167.5 82.5 185 100.5 185 127 C 185 153.5 167.5 171.5 142 171.5 H 76 V 158.5 H 83.5 C 87.5 158.5 90 156 90 152 V 81.5 C 90 77.5 87.5 75 83.5 75 H 76 V 62 Z
+                   M 137.5 103.5 C 122.5 103.5 112 113.2 112 127 C 112 140.8 122.5 150.5 137.5 150.5 C 152.5 150.5 162.5 140.8 162.5 127 C 162.5 113.2 152.5 103.5 137.5 103.5 Z" />
+              <rect x="108" y="169" width="13" height="24" rx="2.5" />
+              <rect x="130" y="169" width="13" height="24" rx="2.5" />
+            </g>
+          </svg>
+          <p id="txtModalWelcomeDesc" class="text-xs text-slate-300 max-w-[295px]">
+            Create a new 12-word Bitcent wallet or sign in with an existing 12-word passphrase or private key.
+          </p>
+          <div id="modalFeedbackLine" class="mono text-[10px] text-rose-400 mt-1 min-h-[14px] max-w-[320px] truncate"></div>
+        </div>
+
+        <div class="space-y-2 shrink-0">
+          <button id="btnOpenCreateView" type="button" onclick="switchWalletModalView('create')" class="amber-cta w-full py-2.5 rounded-xl text-xs font-extrabold">
+            Create Wallet (12 Words)
+          </button>
+          <button id="btnOpenSignInView" type="button" onclick="switchWalletModalView('signin')" class="action-tile w-full py-2.5 rounded-xl text-xs font-bold text-sky-300">
+            Sign In (12 Words / Private Key)
+          </button>
+          <button id="btnContinueDashModal" type="button" onclick="closeModal()" class="action-tile w-full py-2 rounded-xl text-[11px] font-bold text-slate-200">
+            Continue
+          </button>
+        </div>
+      </div>
+
+      <!-- MODAL VIEW A2: ACTIVE WALLET CREDENTIALS -->
+      <div id="modalViewWalletDetails" class="hidden flex-1 flex flex-col justify-between py-1.5 gap-2 overflow-y-auto">
+        <div class="space-y-2 my-auto">
+          <div class="panel-dark rounded-xl p-2.5 border-amber-400/30">
+            <p id="txtWalletDetailsHint" class="text-[11px] leading-relaxed text-slate-300">
+              Keep your 12-Word Passphrase and Private Key strictly private and backed up safely. Share only your Wallet Address (bct-...) to receive BCT.
+            </p>
+          </div>
+
+          <div class="panel-dark rounded-xl p-2.5 space-y-1">
+            <label id="lblDetailPhrase" for="inpDetailPhrase" class="block text-[10px] font-bold uppercase tracking-wider text-amber-300">
+              12-Word Passphrase
+            </label>
+            <div class="flex items-center gap-1.5">
+              <input id="inpDetailPhrase" type="text" readonly onclick="this.select()" class="w-full rounded-lg bg-slate-950/90 border border-slate-700 px-2.5 py-2 mono text-[11px] text-white focus:outline-none select-all" />
+              <button id="btnCopyDetailPhrase" type="button" onclick="copyTextValue(document.getElementById('inpDetailPhrase').value, 'btnCopyDetailPhrase', 'inpDetailPhrase')" class="px-2.5 py-2 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/40 text-[10px] font-extrabold text-amber-300 shrink-0">
+                Copy
+              </button>
+            </div>
+          </div>
+
+          <div class="panel-dark rounded-xl p-2.5 space-y-1">
+            <label id="lblDetailPrivKey" for="inpDetailPrivKey" class="block text-[10px] font-bold uppercase tracking-wider text-rose-300">
+              Private Key (Hex)
+            </label>
+            <div class="flex items-center gap-1.5">
+              <input id="inpDetailPrivKey" type="text" readonly onclick="this.select()" class="w-full rounded-lg bg-slate-950/90 border border-slate-700 px-2.5 py-2 mono text-[11px] text-rose-200 focus:outline-none select-all" />
+              <button id="btnCopyDetailPrivKey" type="button" onclick="copyTextValue(document.getElementById('inpDetailPrivKey').value, 'btnCopyDetailPrivKey', 'inpDetailPrivKey')" class="px-2.5 py-2 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/40 text-[10px] font-extrabold text-rose-200 shrink-0">
+                Copy
+              </button>
+            </div>
+          </div>
+
+          <div class="panel-dark rounded-xl p-2.5 space-y-1">
+            <label id="lblDetailAddress" for="inpDetailAddress" class="block text-[10px] font-bold uppercase tracking-wider text-emerald-300">
+              Wallet Address
+            </label>
+            <div class="flex items-center gap-1.5">
+              <input id="inpDetailAddress" type="text" readonly onclick="this.select()" class="w-full rounded-lg bg-slate-950/90 border border-slate-700 px-2.5 py-2 mono text-[11px] text-emerald-300 focus:outline-none select-all" />
+              <button id="btnCopyDetailAddress" type="button" onclick="copyTextValue(document.getElementById('inpDetailAddress').value, 'btnCopyDetailAddress', 'inpDetailAddress')" class="px-2.5 py-2 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-[10px] font-extrabold text-emerald-200 shrink-0">
+                Copy
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 shrink-0 pt-1">
+          <button id="btnSwitchWalletFromDetails" type="button" onclick="switchWalletModalView('welcome')" class="action-tile py-2.5 rounded-xl text-xs font-bold text-sky-300">
+            Create / Switch
+          </button>
+          <button id="btnCloseWalletDetails" type="button" onclick="closeModal()" class="amber-cta py-2.5 rounded-xl text-xs font-extrabold">
+            Done
+          </button>
+        </div>
+      </div>
+
+      <!-- MODAL VIEW B: CREATE 12-WORD WALLET -->
+      <div id="modalViewCreate" class="hidden flex-1 flex flex-col justify-between py-2">
+        <div class="flex items-center justify-between">
+          <button id="btnBackCreateToWelcome" type="button" onclick="switchWalletModalView('welcome')" class="text-xs font-semibold text-slate-400 hover:text-white">
+            ← Back
+          </button>
+          <button id="btnRegen12Words" type="button" onclick="regeneratePendingPhrase()" class="px-2.5 py-1 rounded-lg bg-slate-800 text-[11px] font-bold text-sky-300">
+            New 12 Words
+          </button>
+        </div>
+
+        <div class="panel-dark rounded-2xl p-3.5 border-violet-400/35 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span id="lblGeneratedPhrase" class="mono text-[10px] font-bold uppercase tracking-wider text-amber-300">
+              12-Word Passphrase
+            </span>
+            <button id="btnSmallCopyPhrase" type="button" onclick="copyTextValue(state.pendingPhrase, 'btnSmallCopyPhrase', 'txtGeneratedPhrase')" class="px-2.5 py-0.5 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/40 text-[10px] font-extrabold text-amber-300">
+              Copy
+            </button>
+          </div>
+          <div id="txtGeneratedPhrase" class="mono text-xs leading-relaxed text-white bg-slate-950/80 rounded-xl p-3 border border-slate-800 select-all break-words"></div>
+          <p id="txtSavePhraseHint" class="text-[10px] text-slate-400">
+            Write down or copy these 12 words safely before verifying.
+          </p>
+        </div>
+
+        <div class="space-y-2 shrink-0">
+          <div id="createFeedbackLine" class="mono text-[10px] text-rose-400 text-center min-h-[14px]"></div>
+          <button id="btnVerifyCreatedWallet" type="button" onclick="verifyCreatedPhraseAndEnter()" class="amber-cta w-full py-3 rounded-xl text-xs sm:text-sm font-extrabold">
+            Verify & Enter Dashboard
+          </button>
+        </div>
+      </div>
+
+      <!-- MODAL VIEW C: SIGN IN WITH 12 WORDS OR PRIVATE KEY -->
+      <div id="modalViewSignIn" class="hidden flex-1 flex flex-col justify-between py-2">
+        <div class="flex items-center justify-between">
+          <button id="btnBackSignInToWelcome" type="button" onclick="switchWalletModalView('welcome')" class="text-xs font-semibold text-slate-400 hover:text-white">
+            ← Back
+          </button>
+          <button id="btnFillSample12" type="button" onclick="fillSample12Words()" class="px-2 py-0.5 rounded-lg bg-violet-500/20 hover:bg-violet-500/30 border border-violet-400/35 text-[10px] font-bold text-violet-200">
+            Sample 12w
+          </button>
+        </div>
+
+        <div class="space-y-2 my-auto">
+          <label id="lblPaste12Words" for="taSignInPhrase" class="block text-xs font-semibold text-slate-200">
+            Paste 12-word passphrase or private key
+          </label>
+          <textarea id="taSignInPhrase" rows="4" placeholder="12 words OR hex (64/128 chars) / WIF / PEM / key" class="w-full rounded-2xl bg-slate-950/90 border border-slate-700 focus:border-amber-400 focus:outline-none p-3 mono text-xs text-amber-200 resize-none"></textarea>
+          <div class="flex items-center justify-between gap-2 pt-0.5">
+            <button id="btnExportBackupJson" type="button" onclick="exportChainBackupJson()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold text-emerald-300">
+              Export JSON
+            </button>
+            <label id="btnImportBackupJson" for="inpImportBackupFile" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold text-sky-300 cursor-pointer">
+              Import JSON
+            </label>
+            <input id="inpImportBackupFile" type="file" accept="application/json,.json" class="hidden" onchange="importChainBackupJson(event)" />
+          </div>
+          <div id="signInFeedbackLine" class="mono text-[10px] text-rose-400 min-h-[14px] break-words"></div>
+        </div>
+
+        <button id="btnVerifySignInPhrase" type="button" onclick="verifySignInPhraseAndEnter()" class="amber-cta w-full py-3 rounded-xl text-xs sm:text-sm font-extrabold">
+          Verify & Sign In
+        </button>
+      </div>
+
+      <!-- MODAL VIEW D: HISTORY, HASHRATE CURVE & LOG -->
+      <div id="modalViewHistory" class="hidden flex-1 flex flex-col justify-between py-2 gap-1.5 min-h-0">
+        <div class="grid grid-cols-2 gap-2 shrink-0">
+          <div class="panel-dark rounded-xl p-2">
+            <div id="lblHistMinted" class="text-[10px] text-slate-400">Minted Supply</div>
+            <div id="valHistMinted" class="mono text-xs font-extrabold text-emerald-300 truncate">0.00000000</div>
+            <div id="valHistCapLabel" class="mono text-[9px] text-slate-500">/ 2,100,000.00000000</div>
+          </div>
+          <div class="panel-dark rounded-xl p-2">
+            <div id="lblHistHeight" class="text-[10px] text-slate-400">Chain Height</div>
+            <div id="valHistHeight" class="mono text-xs font-extrabold text-sky-300 truncate">#0</div>
+            <div id="valHistHalving" class="mono text-[9px] text-amber-300 truncate">Halving #0 (/2100)</div>
+          </div>
+        </div>
+
+        <div class="panel-dark rounded-xl p-2 shrink-0">
+          <div class="flex justify-between mono text-[9px] text-slate-400 mb-1">
+            <span>HASHRATE CURVE (H/s)</span>
+            <span id="txtPeakHashrate" class="text-amber-300">Peak: 0 H/s</span>
+          </div>
+          <canvas id="canvasHashCurve" class="w-full h-16 rounded bg-slate-950/90 block"></canvas>
+        </div>
+
+        <div id="historyBlockRows" class="max-h-20 overflow-y-auto space-y-1 pr-0.5 shrink-0"></div>
+
+        <div id="historyPowLogRows" class="flex-1 min-h-[54px] overflow-y-auto rounded-xl bg-slate-950/95 border border-slate-800 p-2 mono text-[10px] text-emerald-300 space-y-0.5"></div>
+
+        <button id="btnCloseHistory" type="button" onclick="closeModal()" class="action-tile w-full py-2 rounded-xl text-xs font-bold text-white shrink-0">
+          Close
+        </button>
+      </div>
+
+      <!-- MODAL VIEW E: SEND BCT -->
+      <div id="modalViewSend" class="hidden flex-1 flex flex-col justify-between py-2 gap-2">
+        <div class="space-y-2.5 my-auto">
+          <div>
+            <label id="lblSendRecipient" for="inpSendTo" class="block text-[11px] font-semibold text-slate-300 mb-1">
+              Recipient Address (bct-...)
+            </label>
+            <input id="inpSendTo" type="text" placeholder="bct-..." class="w-full rounded-xl bg-slate-950/90 border border-slate-700 focus:border-amber-400 focus:outline-none px-3 py-2 mono text-xs text-white" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label id="lblSendAmount" for="inpSendAmount" class="block text-[11px] font-semibold text-slate-300 mb-1">
+                Amount (BCT)
+              </label>
+              <input id="inpSendAmount" type="text" inputmode="decimal" placeholder="0.00000001" class="w-full rounded-xl bg-slate-950/90 border border-slate-700 focus:border-amber-400 focus:outline-none px-3 py-2 mono text-xs text-white" />
+            </div>
+
+            <div>
+              <label id="lblSendFee" for="inpSendFeeCent" class="block text-[11px] font-semibold text-amber-300 mb-1">
+                Gas (Auto • 1–210 Cent)
+              </label>
+              <input id="inpSendFeeCent" type="number" min="1" max="210" step="1" value="1" class="w-full rounded-xl bg-slate-950/90 border border-slate-700 focus:border-amber-400 focus:outline-none px-3 py-2 mono text-xs text-amber-300 font-bold" />
+            </div>
+          </div>
+
+          <div class="panel-dark rounded-xl px-3 py-2 flex items-center justify-between text-[11px] mono">
+            <span id="lblAvailableToSend" class="text-slate-400">Available:</span>
+            <span id="valAvailableToSend" class="text-emerald-300 font-bold">0.00000000 BCT</span>
+          </div>
+        </div>
+
+        <button id="btnSubmitSendTx" type="button" onclick="executeSendTransaction()" class="amber-cta w-full py-3 rounded-xl text-xs sm:text-sm font-extrabold shrink-0">
+          Broadcast & Mine Tx
+        </button>
+      </div>
+
+      <!-- MODAL VIEW F: ABOUT BITCENT (BCT) COIN SPECIFICATIONS -->
+      <div id="modalViewAbout" class="hidden flex-1 flex flex-col justify-between py-2 gap-2 overflow-y-auto">
+        <div class="space-y-2 my-auto">
+          <div class="panel-dark rounded-2xl p-3 border-violet-400/35">
+            <div class="flex items-center justify-between mb-1">
+              <span id="lblAboutOverview" class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300">About Bitcent (BCT)</span>
+              <span class="mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-200 border border-violet-400/30">dSHA256 • Diff 21</span>
+            </div>
+            <p id="txtAboutDesc" class="text-xs leading-relaxed text-slate-300">
+              Bitcent (BCT) is a lightweight, deterministic Proof-of-Work (dSHA256) peer-to-peer digital coin engineered for instant browser consensus, capped scarcity, and ultra-low Cent micro-fees.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div class="panel-dark rounded-xl p-2.5">
+              <div id="lblAboutMaxSupply" class="text-[10px] text-slate-400">Max Supply</div>
+              <div id="valAboutMaxSupply" class="mono text-xs font-extrabold text-white mt-0.5">2,100,000 BCT</div>
+              <div id="valAboutMaxSupplyCent" class="mono text-[9px] text-slate-400">210,000,000,000,000 Cent</div>
+            </div>
+
+            <div class="panel-dark rounded-xl p-2.5">
+              <div id="lblAboutBlockReward" class="text-[10px] text-slate-400">Block Reward</div>
+              <div class="mono text-xs font-extrabold text-emerald-300 mt-0.5">10.00000000 BCT</div>
+              <div id="txtAboutRewardSub" class="mono text-[9px] text-slate-400">Initial PoW subsidy</div>
+            </div>
+
+            <div class="panel-dark rounded-xl p-2.5">
+              <div id="lblAboutHalving" class="text-[10px] text-slate-400">Halving Schedule</div>
+              <div id="valAboutHalving" class="mono text-xs font-extrabold text-amber-300 mt-0.5">Every 2,100 Blocks</div>
+              <div id="txtAboutHalvingSub" class="mono text-[9px] text-slate-400">Reward cuts by 50%</div>
+            </div>
+
+            <div class="panel-dark rounded-xl p-2.5">
+              <div id="lblAboutGasFee" class="text-[10px] text-slate-400">Network Gas Fee</div>
+              <div id="valAboutGasFee" class="mono text-xs font-extrabold text-sky-300 mt-0.5">Auto (1–210 Cent)</div>
+              <div class="mono text-[9px] text-slate-400">1 BCT = 100,000,000 Cent</div>
+            </div>
+          </div>
+        </div>
+
+        <button id="btnCloseAbout" type="button" onclick="closeModal()" class="amber-cta w-full py-2.5 rounded-xl text-xs font-extrabold shrink-0">
+          Got It
+        </button>
+      </div>
+
+      <!-- MODAL VIEW G: SETTINGS (MINING, NODE, STORAGE & TOOLS) -->
+      <div id="modalViewSettings" class="hidden flex-1 flex flex-col justify-between py-2 gap-2 overflow-y-auto">
+        <div class="space-y-2.5 my-auto">
+          <!-- Node Endpoint Config -->
+          <div class="panel-dark rounded-xl p-2.5 space-y-1.5 border-violet-400/30">
+            <div class="flex items-center justify-between">
+              <label id="lblSetNodeUrl" for="inpSetNodeUrl" class="text-[10px] font-bold uppercase tracking-wider text-amber-300">
+                Consensus Node URL
+              </label>
+              <span id="badgeNodeStatus" class="mono text-[9px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">
+                Checking...
+              </span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <input id="inpSetNodeUrl" type="url" placeholder="https://....trycloudflare.com" class="w-full rounded-lg bg-slate-950/90 border border-slate-700 focus:border-amber-400 focus:outline-none px-2.5 py-2 mono text-[11px] text-sky-200" />
+              <button id="btnSaveNodeUrl" type="button" onclick="saveNodeUrlFromSettings()" class="px-2.5 py-2 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/40 text-[10px] font-extrabold text-amber-300 shrink-0">
+                Save
+              </button>
+            </div>
+            <div class="flex items-center justify-between gap-1.5 pt-0.5">
+              <button id="btnSyncNodeNow" type="button" onclick="triggerManualNodeSync()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold text-emerald-300">
+                Sync Node Now
+              </button>
+              <button id="btnResetLocalNode" type="button" onclick="resetNodeToLocalhost()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold text-slate-300">
+                Default Local
+              </button>
+            </div>
+          </div>
+
+          <!-- Mining Engine Config -->
+          <div class="panel-dark rounded-xl p-2.5 space-y-2">
+            <div id="lblSetMiningTitle" class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">
+              Mining Engine Configuration
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label id="lblSetEngineMode" for="selSetEngineMode" class="block text-[10px] text-slate-400 mb-1">
+                  PoW Engine
+                </label>
+                <select id="selSetEngineMode" onchange="saveMiningPrefsFromSettings()" class="w-full rounded-lg bg-slate-950/90 border border-slate-700 focus:border-amber-400 focus:outline-none px-2 py-1.5 mono text-[11px] text-white">
+                  <option value="auto">Auto (Worker + Async)</option>
+                  <option value="worker">WebWorker Only</option>
+                  <option value="async">Eco Async (Mobile)</option>
+                </select>
+              </div>
+              <div>
+                <label id="lblSetBatchSize" for="selSetBatchSize" class="block text-[10px] text-slate-400 mb-1">
+                  Hash Batch / Tick
+                </label>
+                <select id="selSetBatchSize" onchange="saveMiningPrefsFromSettings()" class="w-full rounded-lg bg-slate-950/90 border border-slate-700 focus:border-amber-400 focus:outline-none px-2 py-1.5 mono text-[11px] text-amber-300">
+                  <option value="200">200 (Battery Saver)</option>
+                  <option value="600" selected>600 (Balanced)</option>
+                  <option value="1500">1500 (Turbo)</option>
+                </select>
+              </div>
+            </div>
+            <label class="flex items-center justify-between gap-2 pt-1 cursor-pointer">
+              <span id="lblSetAutoCleanMempool" class="text-[11px] text-slate-300">
+                Auto-prune invalid mempool tx
+              </span>
+              <input id="chkSetAutoCleanMempool" type="checkbox" checked onchange="saveMiningPrefsFromSettings()" class="accent-amber-400 w-4 h-4 rounded" />
+            </label>
+          </div>
+
+          <!-- Ledger & Wallet Maintenance -->
+          <div class="panel-dark rounded-xl p-2.5 space-y-1.5">
+            <div id="lblSetToolsTitle" class="text-[10px] font-bold uppercase tracking-wider text-sky-300">
+              Ledger & Wallet Tools
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button id="btnSetClearMempool" type="button" onclick="clearPendingMempoolAction()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold text-amber-200">
+                Clear Mempool (0)
+              </button>
+              <button id="btnSetExportJson" type="button" onclick="exportChainBackupJson()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold text-emerald-300">
+                Export Backup JSON
+              </button>
+              <button id="btnSetOpenWallet" type="button" onclick="openWalletModal('welcome')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold text-sky-300">
+                Create / Switch Wallet
+              </button>
+              <button id="btnSetVerifyChain" type="button" onclick="runManualLedgerAudit()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold text-violet-300">
+                Verify Chain & Ledger
+              </button>
+            </div>
+          </div>
+
+          <div id="settingsFeedbackLine" class="mono text-[10px] text-emerald-300 text-center min-h-[14px] truncate"></div>
+        </div>
+
+        <button id="btnCloseSettings" type="button" onclick="closeModal()" class="amber-cta w-full py-2.5 rounded-xl text-xs font-extrabold shrink-0">
+          Done
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const INITIAL_NODE_API_URL = (() => {
+      try {
+        const params = new URLSearchParams(window.location.search || "");
+        const qNode = params.get("node");
+        if (qNode && /^https?:\/\//i.test(qNode.trim())) {
+          localStorage.setItem("bitcent_node_url", qNode.trim());
+          return qNode.trim();
+        }
+        const savedNode = localStorage.getItem("bitcent_node_url");
+        if (savedNode && /^https?:\/\//i.test(savedNode.trim())) {
+          return savedNode.trim();
+        }
+      } catch (_) {}
+      if (typeof window !== "undefined" && window.location && /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/i.test(window.location.origin)) {
+        return window.location.origin;
+      }
+      return "http://127.0.0.1:3000";
+    })();
+
+    const CENT_PER_BCT = 100_000_000n;
+    const MAX_SUPPLY_BCT = 2_100_000n;
+    const MAX_SUPPLY_CENTS = MAX_SUPPLY_BCT * CENT_PER_BCT;
+    const INITIAL_REWARD_BCT = 10n;
+    const INITIAL_REWARD_CENTS = INITIAL_REWARD_BCT * CENT_PER_BCT;
+    const HALVING_INTERVAL = 2100n;
+    const MIN_FEE_CENTS = 1n;
+    const MAX_FEE_CENTS = 210n;
+    const BASE_DIFFICULTY = 16;
+    const MAX_DIFFICULTY = 64;
+    const MAX_TARGET_256 = (1n << 256n) - 1n;
+    const ADDRESS_PREFIX = "bct-";
+    const STORAGE_KEY = "bitcent_210k_v2_state";
+    const ENC_STORAGE_KEY = "bitcent_210k_v3_enc";
+    const ENC_SALT_KEY = "bitcent_210k_v3_salt";
+    const IDB_DB_NAME = "BitcentConsensusIDB";
+    const IDB_STORE_NAME = "state_store";
+    const IDB_RECORD_KEY = "primary_snapshot";
+    const BROADCAST_CHANNEL_NAME = "bitcent_consensus_sync_v1";
+    const LEGACY_STORAGE_KEYS = [
+      "bitcent_210k_state",
+      "bitcent_app_state",
+      "bitcent_wallet_state",
+      "bitcent_chain_v2",
+      "bitcent_miner_v3_state",
+      "bitcent_210k_state_v2",
+      "bitcent_210k_state_v1",
+      "bitcent_state"
+    ];
+
+    const WORD_POOL = [
+      "amber", "anchor", "atlas", "aurora", "beacon", "binary",
+      "breeze", "bronze", "canyon", "cipher", "cobalt", "comet",
+      "crest", "crystal", "delta", "drift", "eagle", "echo",
+      "ember", "falcon", "flare", "forge", "frost", "galaxy",
+      "harbor", "horizon", "ion", "jade", "kernel", "kestrel",
+      "lance", "lantern", "legend", "lunar", "magnet", "matrix",
+      "meadow", "meteor", "monolith", "nebula", "nexus", "nova",
+      "oasis", "orbit", "omega", "onyx", "phantom", "phoenix",
+      "photon", "pixel", "plasma", "prism", "pulse", "quasar",
+      "radar", "raven", "rift", "river", "rocket", "sapphire",
+      "saturn", "scout", "shadow", "shield", "silver", "solar",
+      "spark", "sparrow", "spectrum", "sphere", "storm", "summit",
+      "sync", "tango", "tempest", "titan", "torch", "trail",
+      "trident", "turbo", "ultra", "umber", "vector", "vertex",
+      "vortex", "voyager", "wave", "whisper", "wild", "wind",
+      "zenith", "zephyr", "zero", "zone", "alpha", "beta",
+      "gamma", "sigma", "prime", "core", "node", "chain",
+      "block", "hash", "ledger", "vault", "seed", "key",
+      "lock", "proof", "work", "mint", "cent", "bit"
+    ];
+
+    const STRINGS = {
+      en: {
+        appTitle: "Bitcent Miner",
+        validationActive: "Consensus & Validation Active",
+        readyTag: "PoW",
+        miningTag: "Mining",
+        coinIdle: "Tap coin to start mining",
+        coinActive: "Mining dSHA256 • Tap to stop",
+        statHashrate: "Hashrate",
+        statUptime: "Uptime • Diff 21",
+        mineOne: "Mine 1 Block (Eco)",
+        stopBtn: "Stop Mining",
+        navWallet: "Wallet / 12w",
+        navHistory: "History",
+        navSend: "Send BCT",
+        modalWalletTitle: "Bitcent Wallet • 12 Words",
+        modalHistoryTitle: "History, Curve & PoW Log",
+        modalSendTitle: "Send Bitcent (BCT)",
+        modalAboutTitle: "Bitcent (BCT) Coin Specs",
+        aboutOverview: "About Bitcent (BCT)",
+        aboutDesc: "Bitcent (BCT) is a real deterministic Proof-of-Work (dSHA256) ledger with cryptographic transaction signatures, capped supply, and strict chain validation.",
+        aboutMaxSupply: "Max Supply",
+        aboutMaxSupplyVal: "2,100,000 BCT",
+        aboutMaxSupplyCent: "210,000,000,000,000 Cent",
+        aboutBlockReward: "Block Reward",
+        aboutRewardSub: "Initial PoW subsidy",
+        aboutHalving: "Halving Schedule",
+        aboutHalvingVal: "Every 2,100 Blocks",
+        aboutHalvingSub: "Reward cuts by 50%",
+        aboutGasFee: "Network Gas Fee",
+        aboutGasFeeVal: "Auto (1–210 Cent)",
+        aboutCloseBtn: "Got It",
+        welcomeDesc: "Create a new 12-word Bitcent wallet or sign in with an existing 12-word passphrase or private key.",
+        currentAddr: "Active Address",
+        copy: "Copy",
+        copied: "Copied",
+        createBtn: "Create Wallet (12 Words)",
+        signInBtn: "Sign In (12 Words / Private Key)",
+        continueBtn: "Continue",
+        backBtn: "← Back",
+        new12Btn: "New 12 Words",
+        sample12Btn: "Sample 12w",
+        genPhraseLbl: "12-Word Passphrase",
+        savePhraseHint: "Write down or copy these 12 words safely before verifying.",
+        verifyCreateBtn: "Verify & Enter Dashboard",
+        paste12Lbl: "Paste 12-word passphrase or private key",
+        paste12Ph: "12 words OR hex (64/128 char) / WIF / PEM / key",
+        exportJsonBtn: "Export JSON",
+        importJsonBtn: "Import JSON",
+        verifySignInBtn: "Verify & Sign In",
+        histMinted: "Minted Supply",
+        histCapLabel: "/ 2,100,000.00000000",
+        histHeight: "Chain Height",
+        closeBtn: "Close",
+        sendRecipientLbl: "Recipient Address (bct-...)",
+        sendAmountLbl: "Amount (BCT)",
+        sendFeeLbl: "Gas (Auto • 1–210 Cent)",
+        availableLbl: "Available:",
+        submitSendBtn: "Broadcast & Mine Tx",
+        walletDetailsTitle: "Wallet Credentials & Keys",
+        walletDetailsHint: "Keep your 12-Word Passphrase and Private Key strictly private and backed up safely. Share only your Wallet Address (bct-...) to receive BCT.",
+        detailPhraseLbl: "12-Word Passphrase",
+        detailPrivKeyLbl: "Private Key (Hex)",
+        detailAddressLbl: "Wallet Address",
+        switchWalletBtn: "Create / Switch",
+        doneBtn: "Done",
+        noPhraseImported: "(Imported via Private Key — no 12-word phrase)",
+        err12Words: "Enter a 12-word passphrase or private key (hex, WIF, PEM, or key).",
+        walletReady: "Wallet active:",
+        backupExported: "JSON backup exported.",
+        backupImported: "JSON backup imported.",
+        errBackupFile: "Invalid JSON backup file.",
+        errRecipient: "Invalid bct-... address or checksum.",
+        errAmount: "Enter a valid amount ≥ 0.00000001 BCT.",
+        errFee: "Gas fee must be an integer between 1 and 210 Cent.",
+        errBalance: "Insufficient balance for amount + gas fee.",
+        blockFound: "Valid Block #%d mined! Reward: +%s BCT",
+        txConfirmed: "Tx mined in Block #%d! Auto Fee: %s Cent",
+        miningStopped: "Mining stopped immediately.",
+        modalSettingsTitle: "Node & Mining Settings",
+        setNodeUrlLbl: "Consensus Node URL",
+        setSaveBtn: "Save",
+        setSyncNowBtn: "Sync Node Now",
+        setDefaultLocalBtn: "Default Local",
+        setMiningTitleLbl: "Mining Engine Configuration",
+        setEngineModeLbl: "PoW Engine",
+        setBatchSizeLbl: "Hash Batch / Tick",
+        setAutoCleanLbl: "Auto-prune invalid mempool tx",
+        setToolsTitleLbl: "Ledger & Wallet Tools",
+        setClearMempoolBtn: "Clear Mempool",
+        setExportJsonBtn: "Export Backup JSON",
+        setOpenWalletBtn: "Create / Switch Wallet",
+        setVerifyChainBtn: "Verify Chain & Ledger",
+        setNodeConnected: "Connected",
+        setNodeOffline: "Offline / Local",
+        setNodeSaved: "Node URL saved & auto-sync active.",
+        setMempoolCleared: "Pending mempool cleared.",
+        setPrefsSaved: "Mining preferences saved.",
+        setAuditOk: "Ledger & chain verified OK (%d blocks)."
+      },
+      id: {
+        appTitle: "Bitcent Miner",
+        validationActive: "Validasi Konsensus Aktif",
+        readyTag: "PoW",
+        miningTag: "Menambang",
+        coinIdle: "Ketuk koin untuk mulai menambang",
+        coinActive: "Mining dSHA256 • Ketuk untuk stop",
+        statHashrate: "Hashrate",
+        statUptime: "Waktu Aktif • Diff 21",
+        mineOne: "Tambang 1 Blok (Eco)",
+        stopBtn: "Stop Mining",
+        navWallet: "Dompet / 12w",
+        navHistory: "Riwayat",
+        navSend: "Kirim BCT",
+        modalWalletTitle: "Dompet Bitcent • 12 Kata / Key",
+        modalHistoryTitle: "Riwayat, Kurva & Log PoW",
+        modalSendTitle: "Kirim Bitcent (BCT)",
+        modalAboutTitle: "Tentang Koin Bitcent (BCT)",
+        aboutOverview: "Deskripsi Singkat Bitcent",
+        aboutDesc: "Bitcent (BCT) adalah ledger Proof-of-Work (dSHA256) asli dengan tanda tangan kriptografi transaksi, batas suplai ketat, dan validasi rantai blok penuh.",
+        aboutMaxSupply: "Max Suplai",
+        aboutMaxSupplyVal: "2.100.000 BCT",
+        aboutMaxSupplyCent: "210.000.000.000.000 Cent",
+        aboutBlockReward: "Block Reward",
+        aboutRewardSub: "Subsidi awal per blok",
+        aboutHalving: "Jadwal Halving",
+        aboutHalvingVal: "Setiap 2.100 Blok",
+        aboutHalvingSub: "Reward berkurang 50%",
+        aboutGasFee: "Gas Fee Transaksi",
+        aboutGasFeeVal: "Otomatis (1–210 Cent)",
+        aboutCloseBtn: "Mengerti",
+        welcomeDesc: "Buat dompet Bitcent 12 kata baru atau masuk dengan passphrase 12 kata atau private key.",
+        currentAddr: "Alamat Aktif",
+        copy: "Salin",
+        copied: "Tersalin",
+        createBtn: "Buat Dompet (12 Kata)",
+        signInBtn: "Masuk (12 Kata / Private Key)",
+        continueBtn: "Lanjutkan",
+        backBtn: "← Kembali",
+        new12Btn: "12 Kata Baru",
+        sample12Btn: "Contoh 12 Kata",
+        genPhraseLbl: "Passphrase 12 Kata",
+        savePhraseHint: "Simpan atau salin 12 kata ini dengan aman sebelum verifikasi.",
+        verifyCreateBtn: "Verifikasi & Masuk Dashboard",
+        paste12Lbl: "Tempelkan passphrase 12 kata atau private key",
+        paste12Ph: "12 kata ATAU private key hex (64/128 char) / WIF / PEM / key",
+        exportJsonBtn: "Ekspor JSON",
+        importJsonBtn: "Impor JSON",
+        verifySignInBtn: "Verifikasi & Masuk",
+        histMinted: "Suplai Tercetak",
+        histCapLabel: "/ 2.100.000,00000000",
+        histHeight: "Tinggi Blok",
+        closeBtn: "Tutup",
+        sendRecipientLbl: "Alamat Tujuan (bct-...)",
+        sendAmountLbl: "Jumlah (BCT)",
+        sendFeeLbl: "Gas (Otomatis • 1–210 Cent)",
+        availableLbl: "Tersedia:",
+        submitSendBtn: "Kirim & Tambang Tx",
+        walletDetailsTitle: "Detail Dompet & Kunci Akses",
+        walletDetailsHint: "Simpan Frasa 12 Kata dan Private Key Anda dengan aman serta jangan bagikan ke siapa pun. Bagikan hanya Wallet Address (bct-...) untuk menerima BCT.",
+        detailPhraseLbl: "Frasa 12 Kata (Passphrase)",
+        detailPrivKeyLbl: "Private Key (Hex)",
+        detailAddressLbl: "Wallet Address (Alamat Dompet)",
+        switchWalletBtn: "Buat / Ganti Dompet",
+        doneBtn: "Selesai",
+        noPhraseImported: "(Masuk via Private Key — tanpa frasa 12 kata)",
+        err12Words: "Masukkan passphrase 12 kata atau private key (hex, WIF, PEM, atau key).",
+        walletReady: "Dompet aktif:",
+        backupExported: "Cadangan JSON berhasil diekspor.",
+        backupImported: "Cadangan JSON berhasil diimpor.",
+        errBackupFile: "File cadangan JSON tidak valid.",
+        errRecipient: "Alamat bct-... atau checksum tidak valid.",
+        errAmount: "Masukkan jumlah valid ≥ 0.00000001 BCT.",
+        errFee: "Gas fee harus bilangan bulat 1 sampai 210 Cent.",
+        errBalance: "Saldo tidak cukup untuk jumlah + gas fee.",
+        blockFound: "Blok Valid #%d ditambang! Reward: +%s BCT",
+        txConfirmed: "Tx masuk Blok #%d! Fee Otomatis: %s Cent",
+        miningStopped: "Penambangan dihentikan seketika.",
+        modalSettingsTitle: "Pengaturan Node & Mining",
+        setNodeUrlLbl: "URL Node Konsensus",
+        setSaveBtn: "Simpan",
+        setSyncNowBtn: "Sinkronkan Node",
+        setDefaultLocalBtn: "Default Lokal",
+        setMiningTitleLbl: "Konfigurasi Mesin Mining",
+        setEngineModeLbl: "Mesin PoW",
+        setBatchSizeLbl: "Batch Hash / Tick",
+        setAutoCleanLbl: "Otomatis bersihkan mempool tidak valid",
+        setToolsTitleLbl: "Alat Ledger & Dompet",
+        setClearMempoolBtn: "Bersihkan Mempool",
+        setExportJsonBtn: "Ekspor Cadangan JSON",
+        setOpenWalletBtn: "Buat / Ganti Dompet",
+        setVerifyChainBtn: "Verifikasi Rantai & Saldo",
+        setNodeConnected: "Terhubung",
+        setNodeOffline: "Offline / Lokal",
+        setNodeSaved: "URL Node tersimpan & sinkron otomatis aktif.",
+        setMempoolCleared: "Antrean mempool dibersihkan.",
+        setPrefsSaved: "Konfigurasi mining disimpan.",
+        setAuditOk: "Rantai & saldo valid (%d blok)."
+      }
+    };
+
+    const encoder = new TextEncoder();
+    const decoder = new TextDecoder();
+
+    function toHex(uint8Arr) {
+      let out = "";
+      for (let i = 0; i < uint8Arr.length; i++) {
+        out += uint8Arr[i].toString(16).padStart(2, "0");
+      }
+      return out;
+    }
+
+    function fromHex(hexStr) {
+      const clean = String(hexStr || "").trim().toLowerCase().replace(/^0x/, "");
+      const out = new Uint8Array(clean.length / 2);
+      for (let i = 0; i < out.length; i++) {
+        out[i] = parseInt(clean.slice(i * 2, i * 2 + 2), 16);
+      }
+      return out;
+    }
+
+    function fromBase58ToBytes(str) {
+      const alphabet = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+      let num = 0n;
+      for (let i = 0; i < str.length; i++) {
+        const idx = alphabet.indexOf(str[i]);
+        if (idx < 0) return null;
+        num = num * 58n + BigInt(idx);
+      }
+      const hex = num === 0n ? "" : num.toString(16).padStart(2, "0");
+      const evenHex = hex.length % 2 === 0 ? hex : "0" + hex;
+      const bytes = [];
+      for (let i = 0; i < evenHex.length; i += 2) {
+        bytes.push(parseInt(evenHex.slice(i, i + 2), 16));
+      }
+      let leadingZeros = 0;
+      while (leadingZeros < str.length && str[leadingZeros] === "1") {
+        bytes.unshift(0);
+        leadingZeros += 1;
+      }
+      return new Uint8Array(bytes);
+    }
+
+    function fromBase64ToHex(b64) {
+      try {
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) {
+          bytes[i] = bin.charCodeAt(i);
+        }
+        if (bytes.length >= 32) {
+          return toHex(bytes.slice(bytes.length - 32));
+        }
+        return null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    async function sha256(bytes) {
+      const buf = await crypto.subtle.digest("SHA-256", bytes);
+      return new Uint8Array(buf);
+    }
+
+    async function dsha256Hex(payload) {
+      const raw = typeof payload === "string" ? encoder.encode(payload) : payload;
+      const h1 = await sha256(raw);
+      const h2 = await sha256(h1);
+      return toHex(h2);
+    }
+
+    function getOrCreateStorageSaltHex() {
+      let saltHex = localStorage.getItem(ENC_SALT_KEY);
+      if (!saltHex || !/^[0-9a-f]{32}$/.test(saltHex)) {
+        const arr = new Uint8Array(16);
+        crypto.getRandomValues(arr);
+        saltHex = toHex(arr);
+        try {
+          localStorage.setItem(ENC_SALT_KEY, saltHex);
+        } catch (_) {}
+      }
+      return saltHex;
+    }
+
+    async function deriveAesKeyForStorage() {
+      const saltHex = getOrCreateStorageSaltHex();
+      const material = `${window.location.origin || "local"}|BITCENT_VAULT_KEY_V3|${saltHex}`;
+      const baseKey = await crypto.subtle.importKey(
+        "raw",
+        encoder.encode(material),
+        "PBKDF2",
+        false,
+        ["deriveKey"]
+      );
+      return crypto.subtle.deriveKey(
+        {
+          name: "PBKDF2",
+          salt: fromHex(saltHex),
+          iterations: 100000,
+          hash: "SHA-256"
+        },
+        baseKey,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["encrypt", "decrypt"]
+      );
+    }
+
+    async function encryptJsonPayload(plainText) {
+      if (!crypto.subtle || !window.isSecureContext) return null;
+      const key = await deriveAesKeyForStorage();
+      const iv = new Uint8Array(12);
+      crypto.getRandomValues(iv);
+      const cipherBuf = await crypto.subtle.encrypt(
+        { name: "AES-GCM", iv },
+        key,
+        encoder.encode(plainText)
+      );
+      return JSON.stringify({
+        alg: "AES-GCM-256",
+        ivHex: toHex(iv),
+        ctHex: toHex(new Uint8Array(cipherBuf))
+      });
+    }
+
+    async function decryptJsonPayload(wrappedStr) {
+      if (!crypto.subtle || !wrappedStr) return null;
+      const parsed = JSON.parse(wrappedStr);
+      if (!parsed || parsed.alg !== "AES-GCM-256" || !parsed.ivHex || !parsed.ctHex) return null;
+      const key = await deriveAesKeyForStorage();
+      const plainBuf = await crypto.subtle.decrypt(
+        { name: "AES-GCM", iv: fromHex(parsed.ivHex) },
+        key,
+        fromHex(parsed.ctHex)
+      );
+      return decoder.decode(plainBuf);
+    }
+
+    function openBitcentIndexedDb() {
+      return new Promise((resolve) => {
+        if (typeof indexedDB === "undefined") {
+          resolve(null);
+          return;
+        }
+        try {
+          const req = indexedDB.open(IDB_DB_NAME, 1);
+          req.onupgradeneeded = (ev) => {
+            const db = ev.target.result;
+            if (!db.objectStoreNames.contains(IDB_STORE_NAME)) {
+              db.createObjectStore(IDB_STORE_NAME);
+            }
+          };
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        } catch (_) {
+          resolve(null);
+        }
+      });
+    }
+
+    async function readFromIndexedDb() {
+      const db = await openBitcentIndexedDb();
+      if (!db) return null;
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(IDB_STORE_NAME, "readonly");
+          const store = tx.objectStore(IDB_STORE_NAME);
+          const req = store.get(IDB_RECORD_KEY);
+          req.onsuccess = () => {
+            const val = req.result;
+            db.close();
+            resolve(typeof val === "string" ? val : null);
+          };
+          req.onerror = () => {
+            db.close();
+            resolve(null);
+          };
+        } catch (_) {
+          try { db.close(); } catch (__) {}
+          resolve(null);
+        }
+      });
+    }
+
+    async function writeToIndexedDb(serializedValue) {
+      const db = await openBitcentIndexedDb();
+      if (!db) return false;
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(IDB_STORE_NAME, "readwrite");
+          const store = tx.objectStore(IDB_STORE_NAME);
+          const req = store.put(serializedValue, IDB_RECORD_KEY);
+          req.onsuccess = () => {
+            db.close();
+            resolve(true);
+          };
+          req.onerror = () => {
+            db.close();
+            resolve(false);
+          };
+        } catch (_) {
+          try { db.close(); } catch (__) {}
+          resolve(false);
+        }
+      });
+    }
+
+    function canonicalTxMessage(txObj) {
+      return JSON.stringify({
+        from: String(txObj.from || "").trim().toLowerCase(),
+        to: String(txObj.to || "").trim().toLowerCase(),
+        amountCents: String(txObj.amountCents || "0"),
+        feeCents: String(txObj.feeCents || "0"),
+        txNonce: String(txObj.txNonce || ""),
+        timestamp: Number(txObj.timestamp || 0)
+      });
+    }
+
+    async function deriveEcdsaKeyPairFromHex(privKeyHex) {
+      const cleanHex = String(privKeyHex || "").trim().toLowerCase().replace(/^0x/, "");
+      const seedHex = /^[0-9a-f]{64}$/.test(cleanHex)
+        ? cleanHex
+        : await dsha256Hex("BITCENT_ECDSA_SEED:" + cleanHex);
+
+      const toB64Url = (u8) => btoa(String.fromCharCode(...u8))
+        .replace(/\+/g, "-")
+        .replace(/\//g, "_")
+        .replace(/=+$/, "");
+
+      const P256_N = BigInt("0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551");
+      const P256_P = BigInt("0xffffffff00000001000000000000000000000000ffffffffffffffffffffffff");
+      const P256_A = P256_P - 3n;
+      const P256_B = BigInt("0x5ac635d8aa3a93e7b3ebbd55769886bc651d06b0cc53b0f63bce3c3e27d2604b");
+      const P256_GX = BigInt("0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296");
+      const P256_GY = BigInt("0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5");
+
+      const mod = (a, m) => ((a % m) + m) % m;
+      const modInv = (a, m) => {
+        let t = 0n, newT = 1n, r = m, newR = mod(a, m);
+        while (newR !== 0n) {
+          const q = r / newR;
+          [t, newT] = [newT, t - q * newT];
+          [r, newR] = [newR, r - q * newR];
+        }
+        return mod(t, m);
+      };
+      const pointAdd = (P1, P2) => {
+        if (!P1) return P2;
+        if (!P2) return P1;
+        const [x1, y1] = P1, [x2, y2] = P2;
+        if (x1 === x2 && mod(y1 + y2, P256_P) === 0n) return null;
+        const lam = (x1 === x2 && y1 === y2)
+          ? mod((3n * x1 * x1 + P256_A) * modInv(2n * y1, P256_P), P256_P)
+          : mod((y2 - y1) * modInv(x2 - x1, P256_P), P256_P);
+        const x3 = mod(lam * lam - x1 - x2, P256_P);
+        const y3 = mod(lam * (x1 - x3) - y1, P256_P);
+        return [x3, y3];
+      };
+      const scalarMult = (k, pt) => {
+        let res = null, addend = pt, scalar = k;
+        while (scalar > 0n) {
+          if (scalar & 1n) res = pointAdd(res, addend);
+          addend = pointAdd(addend, addend);
+          scalar >>= 1n;
+        }
+        return res;
+      };
+      const bigIntTo32Bytes = (v) => fromHex(v.toString(16).padStart(64, "0"));
+
+      const d = (BigInt("0x" + seedHex) % (P256_N - 1n)) + 1n;
+      const Q = scalarMult(d, [P256_GX, P256_GY]);
+      const jwk = {
+        kty: "EC",
+        crv: "P-256",
+        d: toB64Url(bigIntTo32Bytes(d)),
+        x: toB64Url(bigIntTo32Bytes(Q[0])),
+        y: toB64Url(bigIntTo32Bytes(Q[1])),
+        ext: true
+      };
+      const privateKey = await crypto.subtle.importKey(
+        "jwk",
+        jwk,
+        { name: "ECDSA", namedCurve: "P-256" },
+        true,
+        ["sign"]
+      );
+      const pubJwk = { kty: "EC", crv: "P-256", x: jwk.x, y: jwk.y, ext: true };
+      const publicKey = await crypto.subtle.importKey(
+        "jwk",
+        pubJwk,
+        { name: "ECDSA", namedCurve: "P-256" },
+        true,
+        ["verify"]
+      );
+      const exportedPub = await crypto.subtle.exportKey("spki", publicKey);
+      return {
+        privateKey,
+        publicKey,
+        pubKeySpkiHex: toHex(new Uint8Array(exportedPub)),
+        toB64Url
+      };
+    }
+
+    const ecdsaKeyCache = new Map();
+
+    async function getCachedEcdsaKeyPair(privKeyHex) {
+      const key = String(privKeyHex || "").trim().toLowerCase().replace(/^0x/, "") || "default";
+      if (!ecdsaKeyCache.has(key)) {
+        ecdsaKeyCache.set(key, await deriveEcdsaKeyPairFromHex(key));
+      }
+      return ecdsaKeyCache.get(key);
+    }
+
+    async function signTransactionPayload(txPayload, privKeyHex) {
+      if (!crypto.subtle) {
+        throw new Error("WebCrypto is not available in this browser context.");
+      }
+      const kp = await getCachedEcdsaKeyPair(privKeyHex);
+      const msg = canonicalTxMessage(txPayload);
+      const sigBuf = await crypto.subtle.sign(
+        { name: "ECDSA", hash: { name: "SHA-256" } },
+        kp.privateKey,
+        encoder.encode(msg)
+      );
+      return {
+        signatureHex: toHex(new Uint8Array(sigBuf)),
+        pubKeyHex: kp.pubKeySpkiHex
+      };
+    }
+
+    async function verifyTransactionSignature(txPayload) {
+      if (!txPayload || typeof txPayload !== "object") return false;
+      if (!txPayload.signatureHex || !txPayload.senderPubKeyHex) {
+        return false;
+      }
+      try {
+        if (!crypto.subtle) return false;
+        const pubKey = await crypto.subtle.importKey(
+          "spki",
+          fromHex(txPayload.senderPubKeyHex),
+          { name: "ECDSA", namedCurve: "P-256" },
+          false,
+          ["verify"]
+        );
+        return await crypto.subtle.verify(
+          { name: "ECDSA", hash: { name: "SHA-256" } },
+          pubKey,
+          fromHex(txPayload.signatureHex),
+          encoder.encode(canonicalTxMessage(txPayload))
+        );
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function generateRandom12Phrase() {
+      const randomBytes = new Uint32Array(12);
+      crypto.getRandomValues(randomBytes);
+      return Array.from(randomBytes, (v) => WORD_POOL[v % WORD_POOL.length]).join(" ");
+    }
+
+    function sanitize12Phrase(rawInput) {
+      const words = String(rawInput || "")
+        .trim()
+        .toLowerCase()
+        .split(/[\s,;]+/)
+        .filter(Boolean);
+      if (words.length !== 12) {
+        throw new Error(STRINGS[state.lang].err12Words);
+      }
+      return words.join(" ");
+    }
+
+    async function buildWalletFromPrivateHex(rawPrivHex, sourceType = "private_key", phraseLabel = "") {
+      const cleanHex = String(rawPrivHex || "").trim().toLowerCase().replace(/^0x/, "");
+      const privKeyHex = /^[0-9a-f]{64}$/.test(cleanHex)
+        ? cleanHex
+        : await dsha256Hex("BITCENT_PRIV_NORM:" + cleanHex);
+      const pubKeyHex = await dsha256Hex("BITCENT_ED_DERIVE_PUB:" + privKeyHex);
+      const digest32 = (await dsha256Hex("BITCENT_ADDR_32:" + pubKeyHex)).slice(0, 32);
+      const checksum6 = (await dsha256Hex("BITCENT_ADDR_CHK:" + digest32)).slice(0, 6);
+      const address = `${ADDRESS_PREFIX}${digest32}${checksum6}`;
+      return {
+        phrase: phraseLabel,
+        authType: sourceType,
+        privKeyHex,
+        pubKeyHex,
+        address
+      };
+    }
+
+    async function deriveWalletFrom12Phrase(rawPhrase) {
+      const phrase = sanitize12Phrase(rawPhrase);
+      const privKeyHex = await dsha256Hex("BITCENT_ED_DERIVE_PRIV:" + phrase);
+      return buildWalletFromPrivateHex(privKeyHex, "passphrase_12", phrase);
+    }
+
+    async function parsePrivateKeyInputToHex(rawInput) {
+      const trimmed = String(rawInput || "").trim();
+      if (!trimmed) throw new Error(STRINGS[state.lang].err12Words);
+
+      if (trimmed.includes("-----BEGIN") && trimmed.includes("PRIVATE KEY-----")) {
+        const body = trimmed
+          .replace(/-----BEGIN [^-]+-----/g, "")
+          .replace(/-----END [^-]+-----/g, "")
+          .replace(/\s+/g, "");
+        if (body.length < 16) throw new Error(STRINGS[state.lang].err12Words);
+        const decodedHex = fromBase64ToHex(body);
+        return decodedHex || dsha256Hex("BITCENT_PEM_PRIV:" + body);
+      }
+
+      const hexCandidate = trimmed.replace(/^(0x|hex:)/i, "").replace(/[^0-9a-fA-F]/g, "");
+      if (/^[0-9a-fA-F]{64}$/.test(hexCandidate)) {
+        return hexCandidate.toLowerCase();
+      }
+      if (/^[0-9a-fA-F]{128}$/.test(hexCandidate)) {
+        return hexCandidate.slice(0, 64).toLowerCase();
+      }
+
+      if (/^[123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz]{44,60}$/.test(trimmed)) {
+        const decoded = fromBase58ToBytes(trimmed);
+        if (decoded && decoded.length >= 33) {
+          const core = decoded[0] === 0x80 ? decoded.slice(1, 33) : decoded.slice(0, 32);
+          if (core.length === 32) return toHex(core);
+        }
+      }
+
+      if (!/\s/.test(trimmed) && trimmed.length >= 16) {
+        const b64Hex = fromBase64ToHex(trimmed);
+        if (b64Hex) return b64Hex;
+        return dsha256Hex("BITCENT_RAW_PRIV:" + trimmed);
+      }
+
+      throw new Error(STRINGS[state.lang].err12Words);
+    }
+
+    async function deriveWalletFromSignInInput(rawInput) {
+      const trimmed = String(rawInput || "").trim();
+      if (!trimmed) throw new Error(STRINGS[state.lang].err12Words);
+
+      if (!trimmed.includes("-----BEGIN")) {
+        const words = trimmed.toLowerCase().split(/[\s,;]+/).filter(Boolean);
+        if (words.length === 12) {
+          return deriveWalletFrom12Phrase(words.join(" "));
+        }
+      }
+
+      const privHex = await parsePrivateKeyInputToHex(trimmed);
+      return buildWalletFromPrivateHex(privHex, "private_key", "");
+    }
+
+    async function validateBitcentAddress(addr) {
+      if (typeof addr !== "string" || !addr.startsWith(ADDRESS_PREFIX)) return false;
+      const hexPart = addr.slice(ADDRESS_PREFIX.length);
+      if (!/^[0-9a-f]{38}$/.test(hexPart)) return false;
+      const digest32 = hexPart.slice(0, 32);
+      const checksum6 = hexPart.slice(32);
+      const expectedChk = (await dsha256Hex("BITCENT_ADDR_CHK:" + digest32)).slice(0, 6);
+      return checksum6 === expectedChk;
+    }
+
+    function formatCents(centsBigInt) {
+      const neg = centsBigInt < 0n;
+      const abs = neg ? -centsBigInt : centsBigInt;
+      const whole = abs / CENT_PER_BCT;
+      const frac = (abs % CENT_PER_BCT).toString().padStart(8, "0");
+      return `${neg ? "-" : ""}${whole.toString()}.${frac}`;
+    }
+
+    function parseBctInputToCents(inputStr) {
+      const s = String(inputStr || "").trim();
+      if (!/^\d+(\.\d{1,8})?$/.test(s)) return null;
+      const [intPart, decPart = ""] = s.split(".");
+      const wholeCents = BigInt(intPart) * CENT_PER_BCT;
+      const fracCents = BigInt(decPart.padEnd(8, "0").slice(0, 8));
+      return wholeCents + fracCents;
+    }
+
+    function calculateBlockRewardCents(blockHeight, currentMintedCents) {
+      const h = BigInt(blockHeight);
+      if (h <= 0n || currentMintedCents >= MAX_SUPPLY_CENTS) return 0n;
+      const halvings = h / HALVING_INTERVAL;
+      const shift = halvings >= 64n ? 64n : halvings;
+      const scheduled = INITIAL_REWARD_CENTS >> shift;
+      const capLeft = MAX_SUPPLY_CENTS - currentMintedCents;
+      return scheduled < capLeft ? scheduled : capLeft;
+    }
+
+    function getActiveMinersCount() {
+      const miners = new Set();
+      if (state.wallet && state.wallet.address) {
+        const activeAddr = String(state.wallet.address).trim().toLowerCase();
+        if (state.isAutoMining || state.isBusyMining) {
+          miners.add(activeAddr);
+        }
+      }
+      if (state.walletsVault && typeof state.walletsVault === "object") {
+        for (const [k, v] of Object.entries(state.walletsVault)) {
+          if (v && (v.isAutoMining || v.isBusyMining)) {
+            if (k) miners.add(String(k).trim().toLowerCase());
+            if (v.address) miners.add(String(v.address).trim().toLowerCase());
+          }
+        }
+      }
+      if (peerActiveMiners && typeof peerActiveMiners === "object") {
+        const nowSec = Math.floor(Date.now() / 1000);
+        for (const [peerKey, peerInfo] of Object.entries(peerActiveMiners)) {
+          if (peerInfo && peerInfo.active && (nowSec - Number(peerInfo.ts || 0)) <= 12) {
+            miners.add(String(peerKey).trim().toLowerCase());
+          }
+        }
+      }
+      return Math.max(1, miners.size, Number(remoteNodeStats.activeMiners || 1));
+    }
+
+    function getDynamicDifficulty(nextIndex) {
+      if (typeof nextIndex === "number" && nextIndex >= 0 && nextIndex < state.chain.length) {
+        const existingBlk = state.chain[nextIndex];
+        if (existingBlk && typeof existingBlk.difficulty === "number" && !Number.isNaN(existingBlk.difficulty)) {
+          return existingBlk.difficulty;
+        }
+      }
+
+      const activeMiners = getActiveMinersCount();
+      const minerDifficultyBoost = activeMiners > 1
+        ? (activeMiners - 1) * 2 + Math.floor(Math.log2(activeMiners))
+        : 0;
+
+      const computedDiff = BASE_DIFFICULTY + minerDifficultyBoost;
+      const serverSuggested = Number(remoteNodeStats.nextDifficulty || 0);
+      const mergedDiff = Math.max(computedDiff, serverSuggested);
+      return Math.min(MAX_DIFFICULTY, Math.max(BASE_DIFFICULTY, mergedDiff));
+    }
+
+    function calculateNetworkAutoGasFeeCents() {
+      const height = Math.max(0, state.chain.length - 1);
+      const diff = getDynamicDifficulty(height + 1);
+      const activeMiners = getActiveMinersCount();
+      const diffFactor = Math.max(0, diff - BASE_DIFFICULTY);
+      const heightFactor = Math.floor(height / 500);
+      const minerFactor = Math.max(0, activeMiners - 1) * 2;
+      const rawFee = 1 + diffFactor + heightFactor + minerFactor;
+      const clamped = Math.min(Number(MAX_FEE_CENTS), Math.max(Number(MIN_FEE_CENTS), rawFee));
+      return BigInt(clamped);
+    }
+
+    function syncAutoGasAcrossWindows(forceOverwrite = false) {
+      const autoFee = calculateNetworkAutoGasFeeCents();
+      const feeInput = document.getElementById("inpSendFeeCent");
+      if (feeInput) {
+        if (forceOverwrite || !feeInput.dataset.userEdited) {
+          feeInput.value = autoFee.toString();
+        }
+      }
+      setTextSafe("valAboutGasFee", `Auto (${autoFee.toString()} Cent)`);
+      return autoFee;
+    }
+
+    function getTargetForDifficulty(difficultyVal) {
+      const safeDiff = Math.min(250, Math.max(1, Number(difficultyVal) || BASE_DIFFICULTY));
+      return MAX_TARGET_256 >> BigInt(safeDiff);
+    }
+
+    function buildPowHeaderPrefix(blk) {
+      const blkDiff = typeof blk.difficulty === "number" ? blk.difficulty : BASE_DIFFICULTY;
+      return JSON.stringify({
+        chain_id: "BITCENT-210K-V2",
+        symbol: "BCT",
+        index: blk.index,
+        prevHash: blk.prevHash,
+        timestamp: blk.timestamp,
+        difficulty: blkDiff,
+        activeMiners: Number(blk.activeMiners || 1),
+        miner: blk.miner,
+        rewardCents: String(blk.rewardCents ?? "0"),
+        feesCents: String(blk.feesCents ?? "0"),
+        tx: blk.tx || null
+      });
+    }
+
+    async function hashBlockCandidate(blk) {
+      const prefix = buildPowHeaderPrefix(blk);
+      return dsha256Hex(`${prefix}|${Number(blk.nonce || 0)}`);
+    }
+
+    async function verifyPowTargetForBlock(blk) {
+      if (!blk || typeof blk !== "object") return false;
+      if (!/^[0-9a-f]{64}$/i.test(String(blk.hash || ""))) return false;
+      const computed = await hashBlockCandidate(blk);
+      if (computed !== String(blk.hash).toLowerCase()) return false;
+      const blkDiff = typeof blk.difficulty === "number" ? blk.difficulty : BASE_DIFFICULTY;
+      const target = getTargetForDifficulty(blkDiff);
+      return BigInt("0x" + computed) <= target;
+    }
+
+    function auditChainBalancesAndReplay(chainArr) {
+      const balances = new Map();
+      let mintedTotal = 0n;
+
+      const addBal = (addr, delta) => {
+        if (!addr) return;
+        const key = String(addr).trim().toLowerCase();
+        const curr = balances.get(key) || 0n;
+        balances.set(key, curr + delta);
+      };
+
+      for (let i = 1; i < chainArr.length; i++) {
+        const b = chainArr[i];
+        if (!b || typeof b !== "object") {
+          return { ok: false, badIndex: i, reason: "malformed_block", balances };
+        }
+
+        const rew = BigInt(b.rewardCents || "0");
+        const fee = BigInt(b.feesCents || "0");
+        const expectedRew = calculateBlockRewardCents(i, mintedTotal);
+
+        if (rew < 0n || rew > expectedRew) {
+          return { ok: false, badIndex: i, reason: "invalid_block_reward", balances };
+        }
+
+        mintedTotal += rew;
+        if (mintedTotal > MAX_SUPPLY_CENTS) {
+          return { ok: false, badIndex: i, reason: "supply_cap_exceeded", balances };
+        }
+
+        const miner = String(b.miner || "").trim().toLowerCase();
+        const hasTx = Boolean(b.tx && typeof b.tx === "object");
+
+        if (hasTx) {
+          const txFrom = String(b.tx.from || "").trim().toLowerCase();
+          const txTo = String(b.tx.to || "").trim().toLowerCase();
+          const amt = BigInt(b.tx.amountCents || "0");
+          const txFee = BigInt(b.tx.feeCents || "0");
+
+          if (!txFrom || !txTo || txFrom === txTo || amt < 1n || txFee < MIN_FEE_CENTS || txFee > MAX_FEE_CENTS) {
+            return { ok: false, badIndex: i, reason: "invalid_tx_fields", balances };
+          }
+          if (fee !== txFee) {
+            return { ok: false, badIndex: i, reason: "fee_mismatch", balances };
+          }
+
+          const senderCurr = balances.get(txFrom) || 0n;
+          const totalSpend = amt + txFee;
+          if (senderCurr < totalSpend) {
+            return { ok: false, badIndex: i, reason: "overspend_at_block_" + i, balances };
+          }
+
+          balances.set(txFrom, senderCurr - totalSpend);
+          addBal(txTo, amt);
+          if (miner && miner !== "genesis") {
+            addBal(miner, rew + txFee);
+          }
+        } else {
+          if (fee !== 0n) {
+            return { ok: false, badIndex: i, reason: "unexpected_fee_without_tx", balances };
+          }
+          if (miner && miner !== "genesis") {
+            addBal(miner, rew);
+          }
+        }
+      }
+
+      return { ok: true, badIndex: -1, reason: "ok", balances };
+    }
+
+    async function verifyChainIntegrityStrict(chainArr) {
+      if (!Array.isArray(chainArr) || chainArr.length === 0) {
+        return { valid: false, badIndex: 0, reason: "empty_chain" };
+      }
+
+      const expectedGenesis = await makeGenesisBlock();
+      const g = chainArr[0];
+      if (
+        !g ||
+        g.index !== 0 ||
+        g.prevHash !== expectedGenesis.prevHash ||
+        String(g.hash || "").toLowerCase() !== expectedGenesis.hash
+      ) {
+        return { valid: false, badIndex: 0, reason: "invalid_genesis" };
+      }
+
+      const seenTxIds = new Set();
+      for (let i = 1; i < chainArr.length; i++) {
+        const curr = chainArr[i];
+        const prev = chainArr[i - 1];
+        if (!curr || curr.index !== i || curr.prevHash !== prev.hash) {
+          return { valid: false, badIndex: i, reason: "broken_link" };
+        }
+        const powOk = await verifyPowTargetForBlock(curr);
+        if (!powOk) {
+          return { valid: false, badIndex: i, reason: "invalid_pow_hash" };
+        }
+        if (curr.tx && typeof curr.tx === "object") {
+          const txId = String(curr.tx.txId || "");
+          if (txId) {
+            if (seenTxIds.has(txId)) {
+              return { valid: false, badIndex: i, reason: "duplicate_tx" };
+            }
+            seenTxIds.add(txId);
+          }
+          const sigOk = await verifyTransactionSignature(curr.tx);
+          if (!sigOk) {
+            return { valid: false, badIndex: i, reason: "invalid_tx_signature" };
+          }
+        }
+      }
+
+      const ledgerCheck = auditChainBalancesAndReplay(chainArr);
+      if (!ledgerCheck.ok) {
+        return { valid: false, badIndex: ledgerCheck.badIndex, reason: ledgerCheck.reason };
+      }
+
+      return { valid: true, badIndex: -1, reason: "ok" };
+    }
+
+    async function verifyChainIntegrity(chainArr) {
+      return verifyChainIntegrityStrict(chainArr);
+    }
+
+    async function makeGenesisBlock() {
+      const g = {
+        index: 0,
+        prevHash: "0".repeat(64),
+        timestamp: 1735689600,
+        difficulty: BASE_DIFFICULTY,
+        activeMiners: 1,
+        nonce: 0,
+        miner: "GENESIS",
+        rewardCents: "0",
+        feesCents: "0",
+        tx: null
+      };
+      g.hash = await hashBlockCandidate(g);
+      return g;
+    }
+
+    let state = {
+      lang: "en",
+      nodeUrl: INITIAL_NODE_API_URL,
+      wallet: null,
+      walletsVault: {},
+      pendingPhrase: "",
+      chain: [],
+      mempool: [],
+      isAutoMining: false,
+      isBusyMining: false,
+      abortFlag: false,
+      hashrate: 0,
+      peakHashrate: 0,
+      hashrateCurve: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      powLogs: [],
+      uptimeSeconds: 0,
+      lastToast: "",
+      toastError: false,
+      modalMode: null,
+      onboardingPending: false,
+      miningPrefs: {
+        engineMode: "auto",
+        batchSize: 600,
+        autoCleanMempool: true,
+        autoResumeMining: true
+      }
+    };
+
+    const instanceSessionId = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+    const peerActiveMiners = {};
+    let remoteNodeStats = { activeMiners: 1, nextDifficulty: BASE_DIFFICULTY, connected: false };
+    let syncChannel = null;
+    try {
+      if (typeof BroadcastChannel !== "undefined") {
+        syncChannel = new BroadcastChannel(BROADCAST_CHANNEL_NAME);
+      }
+    } catch (_) {
+      syncChannel = null;
+    }
+
+    function getActiveNodeUrl() {
+      try {
+        if (state && typeof state.nodeUrl === "string" && /^https?:\/\//i.test(state.nodeUrl.trim())) {
+          return state.nodeUrl.trim().replace(/\/+$/, "");
+        }
+        const saved = localStorage.getItem("bitcent_node_url");
+        if (saved && /^https?:\/\//i.test(saved.trim())) {
+          return saved.trim().replace(/\/+$/, "");
+        }
+      } catch (_) {}
+      return String(INITIAL_NODE_API_URL || "").trim().replace(/\/+$/, "");
+    }
+
+    function getNormalizedNodeUrl() {
+      return getActiveNodeUrl();
+    }
+
+    async function setBitcentNodeUrl(newUrl, shouldReload = false) {
+      const clean = String(newUrl || "").trim().replace(/\/+$/, "");
+      if (!/^https?:\/\//i.test(clean)) return false;
+      state.nodeUrl = clean;
+      try {
+        localStorage.setItem("bitcent_node_url", clean);
+      } catch (_) {}
+      await saveToStorage();
+      if (shouldReload) {
+        try {
+          window.location.reload();
+        } catch (_) {}
+      }
+      return true;
+    }
+
+    async function fetchNodeChainData(baseUrl) {
+      let res = await fetch(`${baseUrl}/api/chain`, { cache: "no-store" }).catch(() => null);
+      if (!res || res.status === 404) {
+        res = await fetch(`${baseUrl}/chain`, { cache: "no-store" }).catch(() => null);
+      }
+      if (!res || !res.ok) return null;
+      return res.json();
+    }
+
+    async function syncWithRemoteNode() {
+      const baseUrl = getNormalizedNodeUrl();
+      if (!baseUrl) return false;
+      try {
+        const data = await fetchNodeChainData(baseUrl);
+        if (!data) {
+          remoteNodeStats.connected = false;
+          return false;
+        }
+        const wasOffline = !remoteNodeStats.connected;
+        remoteNodeStats.connected = true;
+        if (wasOffline) {
+          pushPowLog(`Connected to Bitcent Node (${baseUrl})`);
+        }
+        if (typeof data.activeMiners === "number") {
+          remoteNodeStats.activeMiners = Math.max(1, data.activeMiners);
+        }
+        if (typeof data.nextDifficulty === "number") {
+          remoteNodeStats.nextDifficulty = data.nextDifficulty;
+        }
+        let changed = false;
+        if (Array.isArray(data.chain) && data.chain.length > 0) {
+          if (data.chain.length > state.chain.length) {
+            const check = await verifyChainIntegrityStrict(data.chain);
+            if (check.valid) {
+              state.chain = data.chain;
+              changed = true;
+              pushPowLog(`Synced chain from node • Height #${state.chain.length - 1}`);
+            }
+          } else if (state.chain.length > data.chain.length) {
+            let seedRes = await fetch(`${baseUrl}/api/sync-seed`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ chain: state.chain })
+            }).catch(() => null);
+            if (!seedRes || seedRes.status === 404) {
+              await fetch(`${baseUrl}/sync`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ chain: state.chain })
+              }).catch(() => {});
+            }
+          }
+        }
+        const incomingMempool = Array.isArray(data.mempool)
+          ? data.mempool
+          : (Array.isArray(data.pendingTransactions) ? data.pendingTransactions : []);
+        for (const tx of incomingMempool) {
+          if (tx && tx.txId && !state.mempool.some((m) => String(m.txId) === String(tx.txId))) {
+            if (await verifyTransactionSignature(tx)) {
+              state.mempool.push(tx);
+              changed = true;
+            }
+          }
+        }
+        pruneMempoolAgainstChain();
+        if (changed) {
+          await saveToStorage();
+          if (!state.isBusyMining && !state.isAutoMining) {
+            renderDashboard();
+            renderMiniLogBox();
+          }
+        }
+        return true;
+      } catch (_) {
+        remoteNodeStats.connected = false;
+        return false;
+      }
+    }
+
+    async function pushTxToRemoteNode(txPayload) {
+      const baseUrl = getNormalizedNodeUrl();
+      if (!baseUrl) return null;
+      try {
+        let res = await fetch(`${baseUrl}/api/tx`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ tx: txPayload })
+        });
+        if (res.status === 404) {
+          res = await fetch(`${baseUrl}/tx`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(txPayload)
+          });
+        }
+        return await res.json();
+      } catch (_) {
+        return null;
+      }
+    }
+
+    async function pushBlockToRemoteNode(blockObj) {
+      const baseUrl = getNormalizedNodeUrl();
+      if (!baseUrl) return { ok: true, localOnly: true };
+      try {
+        let res = await fetch(`${baseUrl}/api/block`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ block: blockObj })
+        });
+        if (res.status === 404) {
+          res = await fetch(`${baseUrl}/mine`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              miner: blockObj.miner,
+              nonce: blockObj.nonce,
+              timestamp: blockObj.timestamp,
+              block: blockObj
+            })
+          });
+        }
+        const data = await res.json();
+        if (res.status === 409) {
+          await syncWithRemoteNode();
+        }
+        return data;
+      } catch (_) {
+        return { ok: false, offline: true };
+      }
+    }
+
+    function broadcastSyncMessage(msgType, payload = {}) {
+      if (!syncChannel) return;
+      try {
+        syncChannel.postMessage({
+          type: msgType,
+          senderSessionId: instanceSessionId,
+          ts: Math.floor(Date.now() / 1000),
+          payload
+        });
+      } catch (_) {}
+    }
+
+    function emitMinerHeartbeat() {
+      const activeAddr = state.wallet && state.wallet.address
+        ? String(state.wallet.address).trim().toLowerCase()
+        : `anon_${instanceSessionId}`;
+      const isMiningNow = Boolean(state.isAutoMining || state.isBusyMining);
+      peerActiveMiners[activeAddr] = {
+        active: isMiningNow,
+        ts: Math.floor(Date.now() / 1000)
+      };
+      broadcastSyncMessage("miner_heartbeat", {
+        address: activeAddr,
+        active: isMiningNow
+      });
+      const baseUrl = getNormalizedNodeUrl();
+      if (baseUrl) {
+        fetch(`${baseUrl}/api/heartbeat`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ address: activeAddr, active: isMiningNow })
+        }).then(async (r) => {
+          if (r && r.ok) {
+            const d = await r.json();
+            if (d && typeof d.activeMiners === "number") {
+              remoteNodeStats.activeMiners = Math.max(1, d.activeMiners);
+            }
+          }
+        }).catch(() => {});
+      }
+    }
+
+    function pruneMempoolAgainstChain() {
+      if (!Array.isArray(state.mempool) || state.mempool.length === 0) {
+        state.mempool = [];
+        return;
+      }
+      const confirmedTxIds = new Set();
+      for (let i = 1; i < state.chain.length; i++) {
+        const tx = state.chain[i] && state.chain[i].tx;
+        if (tx && tx.txId) confirmedTxIds.add(String(tx.txId));
+      }
+      state.mempool = state.mempool.filter((tx) => tx && tx.txId && !confirmedTxIds.has(String(tx.txId)));
+    }
+
+    async function enqueueVerifiedTransaction(txPayload) {
+      if (!txPayload || typeof txPayload !== "object") {
+        throw new Error("INVALID_TX_PAYLOAD");
+      }
+      const sigOk = await verifyTransactionSignature(txPayload);
+      if (!sigOk) {
+        throw new Error("INVALID_TX_SIGNATURE");
+      }
+      const txFrom = String(txPayload.from || "").trim().toLowerCase();
+      const txTo = String(txPayload.to || "").trim().toLowerCase();
+      const amt = BigInt(txPayload.amountCents || "0");
+      const fee = BigInt(txPayload.feeCents || "0");
+      if (!txFrom || !txTo || txFrom === txTo || amt < 1n || fee < MIN_FEE_CENTS || fee > MAX_FEE_CENTS) {
+        throw new Error("INVALID_TX_FIELDS");
+      }
+      const senderBal = getBalanceCents(txFrom);
+      if (senderBal < amt + fee) {
+        throw new Error("INSUFFICIENT_BALANCE");
+      }
+      pruneMempoolAgainstChain();
+      const exists = state.mempool.some((m) => String(m.txId) === String(txPayload.txId));
+      if (!exists) {
+        state.mempool.push(txPayload);
+      }
+      broadcastSyncMessage("tx_broadcast", { tx: txPayload });
+      await pushTxToRemoteNode(txPayload);
+      return state.mempool[0];
+    }
+
+    let autoMineTimer = null;
+    let uptimeTicker = null;
+    let nodeSyncTicker = null;
+    let activeWorker = null;
+    let fallbackLoopActive = false;
+    let lastLiveHashrate = 0;
+    let lastCopiedStamp = 0;
+    let lastCopiedValue = "";
+
+    function ensureWalletVaultEntry(walletObj) {
+      if (!walletObj || !walletObj.address) return null;
+      const key = String(walletObj.address).trim().toLowerCase();
+      if (!state.walletsVault[key]) {
+        state.walletsVault[key] = {
+          address: walletObj.address,
+          phrase: walletObj.phrase || "",
+          privKeyHex: walletObj.privKeyHex || "",
+          pubKeyHex: walletObj.pubKeyHex || "",
+          authType: walletObj.authType || "passphrase_12",
+          hashrate: 0,
+          peakHashrate: 0,
+          hashrateCurve: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          powLogs: [],
+          uptimeSeconds: 0,
+          isAutoMining: false,
+          isBusyMining: false
+        };
+      } else {
+        state.walletsVault[key].address = walletObj.address;
+        if (walletObj.phrase) state.walletsVault[key].phrase = walletObj.phrase;
+        if (walletObj.privKeyHex) state.walletsVault[key].privKeyHex = walletObj.privKeyHex;
+        if (walletObj.pubKeyHex) state.walletsVault[key].pubKeyHex = walletObj.pubKeyHex;
+        if (walletObj.authType) state.walletsVault[key].authType = walletObj.authType;
+      }
+      return state.walletsVault[key];
+    }
+
+    function syncActiveWalletTelemetry(save = false) {
+      if (!state.wallet || !state.wallet.address) return;
+      const entry = ensureWalletVaultEntry(state.wallet);
+      if (!entry) return;
+      entry.hashrate = state.hashrate;
+      entry.peakHashrate = state.peakHashrate;
+      entry.hashrateCurve = state.hashrateCurve.slice(-16);
+      entry.powLogs = state.powLogs.slice(-25);
+      entry.uptimeSeconds = state.uptimeSeconds;
+      entry.isAutoMining = Boolean(state.isAutoMining);
+      entry.isBusyMining = Boolean(state.isBusyMining);
+      if (save) saveToStorage();
+    }
+
+    function activateWalletProfile(walletObj) {
+      if (!walletObj || !walletObj.address) return;
+      stopContinuousMining(false);
+      syncActiveWalletTelemetry(false);
+      const key = String(walletObj.address).trim().toLowerCase();
+      const existing = state.walletsVault[key] || null;
+      state.wallet = {
+        address: existing && existing.address ? existing.address : walletObj.address,
+        phrase: walletObj.phrase || (existing ? existing.phrase : "") || "",
+        privKeyHex: walletObj.privKeyHex || (existing ? existing.privKeyHex : "") || "",
+        pubKeyHex: walletObj.pubKeyHex || (existing ? existing.pubKeyHex : "") || "",
+        authType: walletObj.authType || (existing ? existing.authType : "passphrase_12")
+      };
+      const entry = ensureWalletVaultEntry(state.wallet);
+      state.hashrate = Number(entry.hashrate) || 0;
+      state.peakHashrate = Number(entry.peakHashrate) || 0;
+      lastLiveHashrate = state.hashrate;
+      state.hashrateCurve = Array.isArray(entry.hashrateCurve) && entry.hashrateCurve.length
+        ? entry.hashrateCurve.slice()
+        : [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+      state.powLogs = Array.isArray(entry.powLogs) ? entry.powLogs.slice() : [];
+      state.uptimeSeconds = Number(entry.uptimeSeconds) || 0;
+      state.onboardingPending = false;
+      saveToStorage();
+    }
+
+    function renderMiniLogBox() {
+      const miniBox = document.getElementById("liveMiniLogBox");
+      if (!miniBox) return;
+      if (!state.powLogs.length) {
+        miniBox.innerHTML = `<div class="text-slate-400">[READY] Tap coin or Mine 1 Block to start dSHA256 PoW...</div>`;
+        return;
+      }
+      const recent = state.powLogs.slice(-4);
+      miniBox.innerHTML = recent
+        .map((l) => `<div class="truncate">${l.replace(/</g, "&lt;").replace(/>/g, "&gt;")}</div>`)
+        .join("");
+      miniBox.scrollTop = miniBox.scrollHeight;
+    }
+
+    function pushPowLog(line) {
+      const stamp = new Date().toLocaleTimeString([], { hour12: false });
+      state.powLogs.push(`[${stamp}] ${line}`);
+      if (state.powLogs.length > 40) {
+        state.powLogs = state.powLogs.slice(-40);
+      }
+      syncActiveWalletTelemetry(false);
+      renderMiniLogBox();
+      if (state.modalMode === "history") {
+        renderHistoryLogAndCurve();
+      }
+    }
+
+    function recordHashrateSample(rate) {
+      const clean = Math.max(0, Number(rate) || 0);
+      if (clean > 0) {
+        lastLiveHashrate = clean;
+      }
+      const displayRate = clean > 0
+        ? clean
+        : (state.isBusyMining || state.isAutoMining ? Math.max(1, lastLiveHashrate) : 0);
+      state.hashrate = displayRate;
+      if (displayRate > state.peakHashrate) {
+        state.peakHashrate = displayRate;
+      }
+      state.hashrateCurve.push(Math.round(displayRate));
+      if (state.hashrateCurve.length > 20) {
+        state.hashrateCurve = state.hashrateCurve.slice(-20);
+      }
+      syncActiveWalletTelemetry(false);
+    }
+
+    function createPowWorker() {
+      const code = `
+        const K = new Uint32Array([
+          0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+          0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+          0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+          0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+          0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+          0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+          0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+          0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+        ]);
+        const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+        const enc = new TextEncoder();
+        function sha256(bytes) {
+          const origLen = bytes.length;
+          const bitLenHi = Math.floor((origLen * 8) / 0x100000000);
+          const bitLenLo = (origLen * 8) >>> 0;
+          const paddedLen = (((origLen + 9 + 63) >> 6) << 6);
+          const buf = new Uint8Array(paddedLen);
+          buf.set(bytes);
+          buf[origLen] = 0x80;
+          const view = new DataView(buf.buffer);
+          view.setUint32(paddedLen - 8, bitLenHi, false);
+          view.setUint32(paddedLen - 4, bitLenLo, false);
+          let h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a;
+          let h4 = 0x510e527f, h5 = 0x9b05688c, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
+          const w = new Uint32Array(64);
+          for (let off = 0; off < paddedLen; off += 64) {
+            for (let i = 0; i < 16; i++) w[i] = view.getUint32(off + i * 4, false);
+            for (let i = 16; i < 64; i++) {
+              const s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+              const s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+              w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+            }
+            let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
+            for (let i = 0; i < 64; i++) {
+              const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+              const ch = (e & f) ^ (~e & g);
+              const t1 = (h + S1 + ch + K[i] + w[i]) >>> 0;
+              const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+              const maj = (a & b) ^ (a & c) ^ (b & c);
+              const t2 = (S0 + maj) >>> 0;
+              h = g; g = f; f = e; e = (d + t1) >>> 0;
+              d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+            }
+            h0 = (h0 + a) >>> 0; h1 = (h1 + b) >>> 0; h2 = (h2 + c) >>> 0; h3 = (h3 + d) >>> 0;
+            h4 = (h4 + e) >>> 0; h5 = (h5 + f) >>> 0; h6 = (h6 + g) >>> 0; h7 = (h7 + h) >>> 0;
+          }
+          const out = new Uint8Array(32);
+          const dv = new DataView(out.buffer);
+          [h0, h1, h2, h3, h4, h5, h6, h7].forEach((val, idx) => dv.setUint32(idx * 4, val, false));
+          return out;
+        }
+        function dsha256(str) {
+          const d = sha256(sha256(enc.encode(str)));
+          let s = '';
+          for (let i = 0; i < d.length; i++) s += d[i].toString(16).padStart(2, '0');
+          return s;
+        }
+        let stopped = false;
+        self.onmessage = function(ev) {
+          const m = ev.data || {};
+          if (m.type === 'stop') { stopped = true; return; }
+          if (m.type === 'mine') {
+            stopped = false;
+            const target = BigInt(m.targetHex);
+            let nonce = m.startNonce || 0;
+            const batch = m.batch || 600;
+            let totalHashes = 0;
+            const t0 = performance.now();
+            while (!stopped) {
+              for (let i = 0; i < batch; i++) {
+                const hHex = dsha256(m.prefix + '|' + nonce);
+                totalHashes += 1;
+                if (BigInt('0x' + hHex) <= target) {
+                  const dt = Math.max(0.05, (performance.now() - t0) / 1000);
+                  self.postMessage({ type: 'found', nonce, hash: hHex, hashrate: totalHashes / dt, dt });
+                  return;
+                }
+                nonce += 1;
+              }
+              const dt = Math.max(0.05, (performance.now() - t0) / 1000);
+              self.postMessage({ type: 'tick', nonce, hashrate: totalHashes / dt, dt });
+            }
+          }
+        };
+      `;
+      const blob = new Blob([code], { type: "application/javascript" });
+      const url = URL.createObjectURL(blob);
+      const w = new Worker(url);
+      URL.revokeObjectURL(url);
+      return w;
+    }
+
+    async function runFallbackPoWSearch(prefix, nextIndex, prevHash, ts, difficultyVal, minersCount, targetBigInt, rewardCents, feesCents, txObject, resolve, reject) {
+      fallbackLoopActive = true;
+      let nonce = 0;
+      const t0 = performance.now();
+      let totalCount = 0;
+
+      try {
+        while (!state.abortFlag && fallbackLoopActive) {
+          for (let i = 0; i < 120; i++) {
+            if (state.abortFlag || !fallbackLoopActive) {
+              fallbackLoopActive = false;
+              reject(new Error("MINING_STOPPED"));
+              return;
+            }
+            const hHex = await dsha256Hex(`${prefix}|${nonce}`);
+            totalCount += 1;
+            if (BigInt("0x" + hHex) <= targetBigInt) {
+              const dt = Math.max(0.05, (performance.now() - t0) / 1000);
+              const finalRate = totalCount / dt;
+              const candidate = {
+                index: nextIndex,
+                prevHash: prevHash,
+                timestamp: ts,
+                difficulty: difficultyVal,
+                lockedDifficulty: difficultyVal,
+                activeMiners: minersCount,
+                nonce: nonce,
+                miner: state.wallet.address,
+                rewardCents: rewardCents.toString(),
+                feesCents: feesCents.toString(),
+                tx: txObject || null,
+                hash: hHex
+              };
+              fallbackLoopActive = false;
+              recordHashrateSample(finalRate);
+              state.chain.push(candidate);
+              pruneMempoolAgainstChain();
+              broadcastSyncMessage("block_mined", { block: candidate });
+              pushBlockToRemoteNode(candidate).catch(() => {});
+              saveToStorage().catch(() => {});
+              pushPowLog(`Block #${nextIndex} verified dSHA256! diff=${difficultyVal} • activeMiners=${minersCount} • nonce=${nonce} • ${Math.round(state.hashrate).toLocaleString()} H/s`);
+              renderDashboard();
+              resolve(candidate);
+              return;
+            }
+            nonce += 1;
+          }
+
+          const dt = Math.max(0.05, (performance.now() - t0) / 1000);
+          recordHashrateSample(totalCount / dt);
+          pushPowLog(`Scanning Block #${nextIndex} (Diff ${difficultyVal} • Active Miners: ${minersCount}) • nonce=${nonce.toLocaleString()} • ${Math.round(state.hashrate).toLocaleString()} H/s`);
+          renderDashboard();
+          if (state.modalMode === "history") {
+            renderHistoryLogAndCurve();
+          }
+          await new Promise((r) => setTimeout(r, 10));
+        }
+        fallbackLoopActive = false;
+        reject(new Error("MINING_STOPPED"));
+      } catch (err) {
+        fallbackLoopActive = false;
+        reject(err);
+      }
+    }
+
+    function setToast(msg, isErr = false) {
+      state.lastToast = msg || "";
+      state.toastError = Boolean(isErr);
+      const toastEl = document.getElementById("statusToast");
+      if (toastEl) {
+        toastEl.textContent = state.lastToast;
+        toastEl.className = `mt-1 mono text-[10px] text-center truncate max-w-full min-h-[14px] ${
+          state.toastError ? "text-rose-400" : "text-emerald-300"
+        }`;
+      }
+      const feedbackIds = ["modalFeedbackLine", "createFeedbackLine", "signInFeedbackLine"];
+      for (const id of feedbackIds) {
+        const fb = document.getElementById(id);
+        if (fb) {
+          fb.textContent = state.lastToast;
+          fb.className = `mono text-[10px] text-center min-h-[14px] break-words ${
+            state.toastError ? "text-rose-400" : "text-emerald-300"
+          }`;
+        }
+      }
+    }
+
+    function clearModalFeedback() {
+      state.lastToast = "";
+      state.toastError = false;
+      for (const id of ["modalFeedbackLine", "createFeedbackLine", "signInFeedbackLine"]) {
+        const fb = document.getElementById(id);
+        if (fb) fb.textContent = "";
+      }
+    }
+
+    function getTotalMintedCents() {
+      let sum = 0n;
+      for (let i = 1; i < state.chain.length; i++) {
+        sum += BigInt(state.chain[i].rewardCents || "0");
+      }
+      return sum;
+    }
+
+    function getBalanceCents(address) {
+      if (!address) return 0n;
+      const targetAddr = String(address).trim().toLowerCase();
+      const ledger = auditChainBalancesAndReplay(state.chain);
+      if (!ledger.ok) return 0n;
+      const bal = ledger.balances.get(targetAddr) || 0n;
+      return bal > 0n ? bal : 0n;
+    }
+
+    function buildStorageSnapshot(compact = false) {
+      syncActiveWalletTelemetry(false);
+      const slimVault = {};
+      if (state.walletsVault && typeof state.walletsVault === "object") {
+        for (const [k, v] of Object.entries(state.walletsVault)) {
+          if (!v) continue;
+          slimVault[k] = {
+            address: v.address,
+            phrase: v.phrase || "",
+            privKeyHex: v.privKeyHex || "",
+            pubKeyHex: v.pubKeyHex || "",
+            authType: v.authType || "passphrase_12",
+            hashrate: Number(v.hashrate) || 0,
+            peakHashrate: Number(v.peakHashrate) || 0,
+            hashrateCurve: Array.isArray(v.hashrateCurve) ? v.hashrateCurve.slice(compact ? -6 : -16) : [0],
+            powLogs: Array.isArray(v.powLogs) ? v.powLogs.slice(compact ? -5 : -20) : [],
+            uptimeSeconds: Number(v.uptimeSeconds) || 0,
+            isAutoMining: Boolean(v.isAutoMining),
+            isBusyMining: Boolean(v.isBusyMining)
+          };
+        }
+      }
+      return JSON.stringify({
+        version: 4,
+        lang: state.lang,
+        nodeUrl: getActiveNodeUrl(),
+        wallet: state.wallet,
+        walletsVault: slimVault,
+        chain: state.chain,
+        mempool: Array.isArray(state.mempool) ? state.mempool.slice(-20) : [],
+        hashrate: state.hashrate,
+        peakHashrate: state.peakHashrate,
+        hashrateCurve: compact ? state.hashrateCurve.slice(-6) : state.hashrateCurve.slice(-16),
+        powLogs: compact ? state.powLogs.slice(-5) : state.powLogs.slice(-20),
+        uptimeSeconds: state.uptimeSeconds,
+        miningPrefs: state.miningPrefs || { engineMode: "auto", batchSize: 600, autoCleanMempool: true, autoResumeMining: true }
+      });
+    }
+
+    function safeSetItemQuotaAware(key, value) {
+      try {
+        localStorage.setItem(key, value);
+        return true;
+      } catch (err) {
+        if (err && (err.name === "QuotaExceededError" || err.code === 22 || err.code === 1014)) {
+          for (const legacyKey of LEGACY_STORAGE_KEYS) {
+            try { localStorage.removeItem(legacyKey); } catch (_) {}
+          }
+          try {
+            localStorage.setItem(key, value);
+            return true;
+          } catch (_) {
+            try {
+              const compactPayload = buildStorageSnapshot(true);
+              localStorage.setItem(STORAGE_KEY, compactPayload);
+              return true;
+            } catch (_) {
+              return false;
+            }
+          }
+        }
+        return false;
+      }
+    }
+
+    async function saveStorageHardened() {
+      try {
+        const payload = buildStorageSnapshot(false);
+        const encrypted = await encryptJsonPayload(payload);
+        const idbPayload = encrypted || payload;
+        const idbSaved = await writeToIndexedDb(idbPayload);
+
+        if (idbSaved) {
+          return;
+        }
+
+        let savedOk = false;
+        if (encrypted) {
+          savedOk = safeSetItemQuotaAware(ENC_STORAGE_KEY, encrypted);
+          if (savedOk) {
+            safeSetItemQuotaAware(STORAGE_KEY, buildStorageSnapshot(true));
+            return;
+          }
+        }
+
+        savedOk = safeSetItemQuotaAware(STORAGE_KEY, payload);
+        if (!savedOk) {
+          setToast("Browser storage quota full — keeping live state in memory.", false);
+        }
+      } catch (_) {
+        try {
+          const fallbackPayload = buildStorageSnapshot(true);
+          const idbOk = await writeToIndexedDb(fallbackPayload);
+          if (!idbOk) {
+            safeSetItemQuotaAware(STORAGE_KEY, fallbackPayload);
+          }
+        } catch (__) {}
+      }
+    }
+
+    async function saveToStorage() {
+      return saveStorageHardened();
+    }
+
+    function normalizeImportedPayload(parsed) {
+      if (!parsed || typeof parsed !== "object") return null;
+      const chainArr = Array.isArray(parsed.chain)
+        ? parsed.chain
+        : Array.isArray(parsed.blocks)
+          ? parsed.blocks
+          : null;
+
+      let walletObj = null;
+      if (parsed.wallet && parsed.wallet.address) {
+        walletObj = parsed.wallet;
+      } else if (parsed.address) {
+        walletObj = {
+          address: String(parsed.address),
+          privKeyHex: parsed.privKeyHex ? String(parsed.privKeyHex) : "",
+          pubKeyHex: parsed.pubKeyHex ? String(parsed.pubKeyHex) : "",
+          phrase: parsed.phrase ? String(parsed.phrase) : "",
+          authType: parsed.authType || "imported"
+        };
+      }
+
+      if ((!chainArr || chainArr.length === 0) && !walletObj) return null;
+
+      const parsedNodeUrl = (typeof parsed.nodeUrl === "string" && /^https?:\/\//i.test(parsed.nodeUrl.trim()))
+        ? parsed.nodeUrl.trim().replace(/\/+$/, "")
+        : null;
+
+      return {
+        lang: parsed.lang === "id" ? "id" : "en",
+        nodeUrl: parsedNodeUrl,
+        wallet: walletObj,
+        walletsVault: parsed.walletsVault && typeof parsed.walletsVault === "object" ? parsed.walletsVault : {},
+        chain: chainArr && chainArr.length > 0 ? chainArr : null,
+        mempool: Array.isArray(parsed.mempool) ? parsed.mempool : [],
+        hashrate: Number(parsed.hashrate) || 0,
+        peakHashrate: Number(parsed.peakHashrate) || 0,
+        hashrateCurve: Array.isArray(parsed.hashrateCurve) && parsed.hashrateCurve.length ? parsed.hashrateCurve : [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        powLogs: Array.isArray(parsed.powLogs) ? parsed.powLogs : [],
+        uptimeSeconds: Number(parsed.uptimeSeconds) || 0,
+        miningPrefs: parsed.miningPrefs && typeof parsed.miningPrefs === "object"
+          ? {
+              engineMode: ["auto", "worker", "async"].includes(parsed.miningPrefs.engineMode) ? parsed.miningPrefs.engineMode : "auto",
+              batchSize: Math.max(100, Math.min(5000, Number(parsed.miningPrefs.batchSize) || 600)),
+              autoCleanMempool: parsed.miningPrefs.autoCleanMempool !== false,
+              autoResumeMining: parsed.miningPrefs.autoResumeMining !== false
+            }
+          : { engineMode: "auto", batchSize: 600, autoCleanMempool: true, autoResumeMining: true }
+      };
+    }
+
+    async function parseStoredBlobToNormalized(rawBlob) {
+      if (!rawBlob || typeof rawBlob !== "string") return null;
+      try {
+        const decrypted = await decryptJsonPayload(rawBlob);
+        if (decrypted) {
+          const normEnc = normalizeImportedPayload(JSON.parse(decrypted));
+          if (normEnc) return normEnc;
+        }
+      } catch (_) {}
+
+      try {
+        return normalizeImportedPayload(JSON.parse(rawBlob));
+      } catch (_) {
+        return null;
+      }
+    }
+
+    async function loadFromStorage() {
+      const genesis = await makeGenesisBlock();
+      state.chain = [genesis];
+      let loadedAny = false;
+
+      const idbRaw = await readFromIndexedDb();
+      if (idbRaw) {
+        const normIdb = await parseStoredBlobToNormalized(idbRaw);
+        if (normIdb) {
+          state.lang = normIdb.lang;
+          if (normIdb.nodeUrl) state.nodeUrl = normIdb.nodeUrl;
+          state.walletsVault = Object.assign({}, normIdb.walletsVault);
+          state.hashrate = normIdb.hashrate;
+          state.peakHashrate = normIdb.peakHashrate;
+          state.hashrateCurve = normIdb.hashrateCurve;
+          state.powLogs = normIdb.powLogs;
+          state.uptimeSeconds = normIdb.uptimeSeconds;
+          if (normIdb.miningPrefs) state.miningPrefs = normIdb.miningPrefs;
+          if (normIdb.chain) state.chain = normIdb.chain;
+          if (Array.isArray(normIdb.mempool)) state.mempool = normIdb.mempool;
+          if (normIdb.wallet && normIdb.wallet.address) state.wallet = normIdb.wallet;
+          loadedAny = true;
+        }
+      }
+
+      const encRaw = localStorage.getItem(ENC_STORAGE_KEY);
+      if (encRaw) {
+        const normEnc = await parseStoredBlobToNormalized(encRaw);
+        if (normEnc) {
+          if (!loadedAny) {
+            state.lang = normEnc.lang;
+            if (normEnc.nodeUrl) state.nodeUrl = normEnc.nodeUrl;
+            state.walletsVault = Object.assign({}, normEnc.walletsVault);
+            state.hashrate = normEnc.hashrate;
+            state.peakHashrate = normEnc.peakHashrate;
+            state.hashrateCurve = normEnc.hashrateCurve;
+            state.powLogs = normEnc.powLogs;
+            state.uptimeSeconds = normEnc.uptimeSeconds;
+            if (normEnc.miningPrefs) state.miningPrefs = normEnc.miningPrefs;
+            if (normEnc.chain) state.chain = normEnc.chain;
+            if (Array.isArray(normEnc.mempool)) state.mempool = normEnc.mempool;
+            if (normEnc.wallet && normEnc.wallet.address) state.wallet = normEnc.wallet;
+            loadedAny = true;
+          } else {
+            if (normEnc.walletsVault) {
+              for (const [vKey, vVal] of Object.entries(normEnc.walletsVault)) {
+                if (!state.walletsVault[vKey]) state.walletsVault[vKey] = vVal;
+              }
+            }
+            if (!state.wallet && normEnc.wallet && normEnc.wallet.address) {
+              state.wallet = normEnc.wallet;
+            }
+            if (state.chain.length <= 1 && normEnc.chain && normEnc.chain.length > 1) {
+              state.chain = normEnc.chain;
+            }
+          }
+        }
+      }
+
+      const candidateKeys = [STORAGE_KEY, ...LEGACY_STORAGE_KEYS];
+      for (const k of candidateKeys) {
+        const raw = localStorage.getItem(k);
+        if (!raw) continue;
+        try {
+          const parsed = JSON.parse(raw);
+          const norm = normalizeImportedPayload(parsed);
+          if (norm) {
+            if (!loadedAny) {
+              state.lang = norm.lang;
+              if (norm.nodeUrl) state.nodeUrl = norm.nodeUrl;
+              state.walletsVault = Object.assign({}, norm.walletsVault);
+              state.hashrate = norm.hashrate;
+              state.peakHashrate = norm.peakHashrate;
+              state.hashrateCurve = norm.hashrateCurve;
+              state.powLogs = norm.powLogs;
+              state.uptimeSeconds = norm.uptimeSeconds;
+              if (norm.chain) state.chain = norm.chain;
+              if (Array.isArray(norm.mempool)) state.mempool = norm.mempool;
+              loadedAny = true;
+            } else if (norm.walletsVault) {
+              for (const [vKey, vVal] of Object.entries(norm.walletsVault)) {
+                if (!state.walletsVault[vKey]) state.walletsVault[vKey] = vVal;
+              }
+            }
+            if (!state.wallet && norm.wallet && norm.wallet.address) {
+              state.wallet = norm.wallet;
+            }
+            if (state.chain.length <= 1 && norm.chain && norm.chain.length > 1) {
+              state.chain = norm.chain;
+            }
+          }
+        } catch (err) {}
+      }
+
+      try {
+        const directSavedNode = localStorage.getItem("bitcent_node_url");
+        if (directSavedNode && /^https?:\/\//i.test(directSavedNode.trim())) {
+          state.nodeUrl = directSavedNode.trim().replace(/\/+$/, "");
+        }
+      } catch (_) {}
+
+      if (state.wallet && state.wallet.address) {
+        const entry = ensureWalletVaultEntry(state.wallet);
+        if (entry) {
+          state.hashrate = Number(entry.hashrate) || state.hashrate;
+          state.peakHashrate = Number(entry.peakHashrate) || state.peakHashrate;
+          if (Array.isArray(entry.hashrateCurve) && entry.hashrateCurve.length) {
+            state.hashrateCurve = entry.hashrateCurve.slice();
+          }
+          if (Array.isArray(entry.powLogs) && entry.powLogs.length) {
+            state.powLogs = entry.powLogs.slice();
+          }
+          state.uptimeSeconds = Number(entry.uptimeSeconds) || state.uptimeSeconds;
+          if (state.miningPrefs && state.miningPrefs.autoResumeMining !== false && (entry.isAutoMining || entry.isBusyMining)) {
+            state.isAutoMining = true;
+          }
+        }
+      }
+
+      const check = await verifyChainIntegrityStrict(state.chain);
+      if (!check.valid && check.badIndex > 0) {
+        state.chain = state.chain.slice(0, check.badIndex);
+        if (state.chain.length === 0) state.chain = [genesis];
+      }
+      pruneMempoolAgainstChain();
+
+      if (loadedAny || state.wallet) {
+        await saveToStorage();
+      }
+    }
+
+    function exportChainBackupJson() {
+      try {
+        syncActiveWalletTelemetry(false);
+        const backupObj = {
+          protocol: "Bitcent-210k",
+          exportedAt: new Date().toISOString(),
+          lang: state.lang,
+          nodeUrl: getActiveNodeUrl(),
+          wallet: state.wallet ? {
+            address: state.wallet.address,
+            pubKeyHex: state.wallet.pubKeyHex || "",
+            privKeyHex: state.wallet.privKeyHex || "",
+            phrase: state.wallet.phrase || "",
+            authType: state.wallet.authType || "passphrase_12"
+          } : null,
+          walletsVault: state.walletsVault,
+          chain: state.chain,
+          hashrate: state.hashrate,
+          uptimeSeconds: state.uptimeSeconds
+        };
+        const blob = new Blob([JSON.stringify(backupObj, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `bitcent_backup_${Date.now()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        setToast(STRINGS[state.lang].backupExported, false);
+      } catch (err) {
+        setToast(err.message, true);
+      }
+    }
+
+    function importChainBackupJson(event) {
+      const file = event && event.target && event.target.files ? event.target.files[0] : null;
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || ""));
+          const norm = normalizeImportedPayload(parsed);
+          if (!norm) throw new Error(STRINGS[state.lang].errBackupFile);
+          const validChain = await verifyChainIntegrityStrict(norm.chain || []);
+          if (!validChain.valid) {
+            throw new Error(`Invalid chain at block #${validChain.badIndex} (${validChain.reason})`);
+          }
+          state.lang = norm.lang;
+          if (norm.nodeUrl) state.nodeUrl = norm.nodeUrl;
+          state.chain = norm.chain;
+          state.walletsVault = Object.assign({}, norm.walletsVault);
+          if (norm.wallet && norm.wallet.address) {
+            state.wallet = norm.wallet;
+            const entry = ensureWalletVaultEntry(norm.wallet);
+            state.hashrate = Number(entry.hashrate) || norm.hashrate;
+            state.peakHashrate = Number(entry.peakHashrate) || norm.peakHashrate;
+            state.hashrateCurve = Array.isArray(entry.hashrateCurve) && entry.hashrateCurve.length ? entry.hashrateCurve.slice() : norm.hashrateCurve;
+            state.powLogs = Array.isArray(entry.powLogs) ? entry.powLogs.slice() : norm.powLogs;
+            state.uptimeSeconds = Number(entry.uptimeSeconds) || norm.uptimeSeconds;
+          } else {
+            state.hashrate = norm.hashrate;
+            state.peakHashrate = norm.peakHashrate;
+            state.hashrateCurve = norm.hashrateCurve;
+            state.powLogs = norm.powLogs;
+            state.uptimeSeconds = norm.uptimeSeconds;
+          }
+          await saveToStorage();
+          closeModal();
+          renderDashboard();
+          renderMiniLogBox();
+          setToast(STRINGS[state.lang].backupImported, false);
+        } catch (err) {
+          setToast(err.message || STRINGS[state.lang].errBackupFile, true);
+        } finally {
+          event.target.value = "";
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function formatUptime(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const hh = String(Math.floor(s / 3600)).padStart(2, "0");
+      const mm = String(Math.floor((s % 3600) / 60)).padStart(2, "0");
+      const ss = String(s % 60).padStart(2, "0");
+      return `${hh}:${mm}:${ss}`;
+    }
+
+    function setTextSafe(id, value) {
+      const node = document.getElementById(id);
+      if (node) node.textContent = value;
+    }
+
+    function renderDashboard() {
+      const t = STRINGS[state.lang];
+      document.documentElement.lang = state.lang;
+
+      setTextSafe("txtAppTitle", t.appTitle);
+      setTextSafe("txtValidationLabel", t.validationActive);
+      setTextSafe("lblStatHashrate", t.statHashrate);
+      setTextSafe("lblStatUptime", t.statUptime);
+      setTextSafe("txtNavWallet", t.navWallet);
+      setTextSafe("txtNavHistory", t.navHistory);
+      setTextSafe("txtNavSend", t.navSend);
+      setTextSafe("valHistCapLabel", t.histCapLabel);
+      setTextSafe("valAboutMaxSupply", t.aboutMaxSupplyVal);
+      setTextSafe("valAboutMaxSupplyCent", t.aboutMaxSupplyCent);
+      syncAutoGasAcrossWindows(false);
+
+      const enBtn = document.getElementById("btnLangEn");
+      const idBtn = document.getElementById("btnLangId");
+      if (enBtn && idBtn) {
+        if (state.lang === "en") {
+          enBtn.className = "px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-400 text-slate-950";
+          idBtn.className = "px-2 py-0.5 rounded-full text-[10px] font-bold text-slate-400 hover:text-white";
+        } else {
+          idBtn.className = "px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-400 text-slate-950";
+          enBtn.className = "px-2 py-0.5 rounded-full text-[10px] font-bold text-slate-400 hover:text-white";
+        }
+      }
+
+      const activeAddr = state.wallet && state.wallet.address ? state.wallet.address : null;
+      setTextSafe("btnHeaderAddr", activeAddr || "bct-create-or-signin");
+
+      const balCents = getBalanceCents(activeAddr);
+      setTextSafe("valBalanceBct", formatCents(balCents));
+      setTextSafe("valBalanceCent", `≈ ${balCents.toLocaleString()} Cent`);
+
+      const hrRounded = Math.round(state.hashrate).toLocaleString();
+      const activeMining = state.isAutoMining || state.isBusyMining;
+      const modeLabel = activeMining ? t.miningTag : t.readyTag;
+      setTextSafe("pillTopHashrate", `${hrRounded} H/s (${modeLabel})`);
+      setTextSafe("valStatHashrate", `${hrRounded} H/s`);
+      setTextSafe("txtMineOneLabel", activeMining ? t.stopBtn : t.mineOne);
+
+      const height = Math.max(0, state.chain.length - 1);
+      const currentDiff = getDynamicDifficulty(height + 1);
+      const activeMiners = getActiveMinersCount();
+      setTextSafe("valStatUptime", `${formatUptime(state.uptimeSeconds)} • #${height} • D${currentDiff} (${activeMiners}M)`);
+
+      const mintedCents = getTotalMintedCents();
+      const nextRewardCents = calculateBlockRewardCents(state.chain.length, mintedCents);
+      const nextRewardBctClean = (Number(nextRewardCents) / 100_000_000).toString();
+      setTextSafe("pillRewardInfo", `+${nextRewardBctClean} BCT / 2100`);
+
+      const dot = document.getElementById("dotCoinStatus");
+      const cap = document.getElementById("txtCoinCaption");
+      const orbit = document.getElementById("orbitRingSvg");
+
+      if (activeMining) {
+        if (dot) dot.className = "w-2 h-2 rounded-full bg-emerald-400 animate-ping";
+        if (cap) cap.textContent = t.coinActive;
+        if (orbit) orbit.classList.add("mining-active");
+      } else {
+        if (dot) dot.className = "w-2 h-2 rounded-full bg-slate-400";
+        if (cap) cap.textContent = t.coinIdle;
+        if (orbit) orbit.classList.remove("mining-active");
+      }
+
+      const sendBtn = document.getElementById("btnNavSend");
+      if (sendBtn) sendBtn.disabled = state.isBusyMining;
+    }
+
+    async function ensureWalletOrPrompt() {
+      if (!state.wallet || !state.wallet.address) {
+        const autoPhrase = generateRandom12Phrase();
+        const derived = await deriveWalletFrom12Phrase(autoPhrase);
+        activateWalletProfile(derived);
+      }
+      state.onboardingPending = false;
+      return true;
+    }
+
+    function stopContinuousMining(userTriggered = false) {
+      state.abortFlag = true;
+      state.isAutoMining = false;
+      state.isBusyMining = false;
+      state.hashrate = 0;
+      fallbackLoopActive = false;
+      if (autoMineTimer) {
+        clearTimeout(autoMineTimer);
+        autoMineTimer = null;
+      }
+      if (activeWorker) {
+        try {
+          activeWorker.postMessage({ type: "stop" });
+          activeWorker.terminate();
+        } catch (_) {}
+        activeWorker = null;
+      }
+      syncActiveWalletTelemetry(true);
+      emitMinerHeartbeat();
+      renderDashboard();
+      if (userTriggered) {
+        const msg = STRINGS[state.lang].miningStopped;
+        setToast(msg, false);
+        pushPowLog(msg);
+      }
+    }
+
+    function mineConsensusBlockWithWorker(txObject = null, continuous = false) {
+      return new Promise(async (resolve, reject) => {
+        if (!(await ensureWalletOrPrompt())) {
+          reject(new Error("WALLET_REQUIRED"));
+          return;
+        }
+
+        pruneMempoolAgainstChain();
+        let selectedTx = txObject || null;
+
+        if (selectedTx) {
+          const validSig = await verifyTransactionSignature(selectedTx);
+          if (!validSig) {
+            reject(new Error("INVALID_TX_SIGNATURE"));
+            return;
+          }
+          const txFrom = String(selectedTx.from || "").trim().toLowerCase();
+          const needSpend = BigInt(selectedTx.amountCents || "0") + BigInt(selectedTx.feeCents || "0");
+          if (getBalanceCents(txFrom) < needSpend) {
+            reject(new Error("INSUFFICIENT_BALANCE"));
+            return;
+          }
+        } else if (Array.isArray(state.mempool) && state.mempool.length > 0) {
+          const validQueue = [];
+          for (const candidateTx of state.mempool) {
+            if (!candidateTx || typeof candidateTx !== "object") continue;
+            const sigOk = await verifyTransactionSignature(candidateTx);
+            const txFrom = String(candidateTx.from || "").trim().toLowerCase();
+            const txTo = String(candidateTx.to || "").trim().toLowerCase();
+            const amt = BigInt(candidateTx.amountCents || "0");
+            const fee = BigInt(candidateTx.feeCents || "0");
+            const hasFunds = txFrom && txTo && txFrom !== txTo && amt >= 1n && getBalanceCents(txFrom) >= (amt + fee);
+            if (sigOk && hasFunds) {
+              if (!selectedTx) {
+                selectedTx = candidateTx;
+              }
+              validQueue.push(candidateTx);
+            }
+          }
+          if (state.miningPrefs && state.miningPrefs.autoCleanMempool !== false) {
+            state.mempool = validQueue;
+          }
+        }
+
+        if (activeWorker) {
+          try {
+            activeWorker.postMessage({ type: "stop" });
+            activeWorker.terminate();
+          } catch (_) {}
+          activeWorker = null;
+        }
+        fallbackLoopActive = false;
+
+        const prev = state.chain[state.chain.length - 1];
+        const nextIndex = prev.index + 1;
+        const mintedCents = getTotalMintedCents();
+        const rewardCents = calculateBlockRewardCents(nextIndex, mintedCents);
+        const feesCents = selectedTx ? BigInt(selectedTx.feeCents || "0") : 0n;
+        const ts = Math.floor(Date.now() / 1000);
+        const dynamicDiff = getDynamicDifficulty(nextIndex);
+        const activeTarget = getTargetForDifficulty(dynamicDiff);
+        const activeMiners = getActiveMinersCount();
+
+        const prefix = buildPowHeaderPrefix({
+          index: nextIndex,
+          prevHash: prev.hash,
+          timestamp: ts,
+          difficulty: dynamicDiff,
+          activeMiners: activeMiners,
+          miner: state.wallet.address,
+          rewardCents: rewardCents.toString(),
+          feesCents: feesCents.toString(),
+          tx: selectedTx || null
+        });
+
+        state.abortFlag = false;
+        state.isBusyMining = true;
+        state.isAutoMining = Boolean(continuous);
+        syncActiveWalletTelemetry(false);
+        emitMinerHeartbeat();
+        renderDashboard();
+        pushPowLog(`dSHA256 PoW started Block #${nextIndex} • Diff ${dynamicDiff} • Active Miners: ${activeMiners}`);
+
+        const enginePref = (state.miningPrefs && state.miningPrefs.engineMode) || "auto";
+        const batchPref = Math.max(100, Math.min(5000, Number(state.miningPrefs && state.miningPrefs.batchSize) || 600));
+
+        let w = null;
+        if (enginePref !== "async") {
+          try {
+            w = createPowWorker();
+          } catch (_) {
+            w = null;
+          }
+        }
+
+        if (!w) {
+          runFallbackPoWSearch(prefix, nextIndex, prev.hash, ts, dynamicDiff, activeMiners, activeTarget, rewardCents, feesCents, selectedTx, resolve, reject);
+          return;
+        }
+
+        activeWorker = w;
+        let settled = false;
+
+        w.onerror = () => {
+          if (settled) return;
+          try { w.terminate(); } catch (_) {}
+          if (activeWorker === w) activeWorker = null;
+          if (state.abortFlag) {
+            settled = true;
+            reject(new Error("MINING_STOPPED"));
+            return;
+          }
+          pushPowLog(`Switching Block #${nextIndex} (Diff ${dynamicDiff}) to browser async PoW engine...`);
+          runFallbackPoWSearch(prefix, nextIndex, prev.hash, ts, dynamicDiff, activeMiners, activeTarget, rewardCents, feesCents, selectedTx, resolve, reject);
+        };
+
+        w.onmessage = async (ev) => {
+          if (settled) return;
+          if (state.abortFlag || activeWorker !== w) {
+            settled = true;
+            try { w.terminate(); } catch (_) {}
+            reject(new Error("MINING_STOPPED"));
+            return;
+          }
+          const m = ev.data || {};
+          if (m.type === "tick") {
+            recordHashrateSample(m.hashrate);
+            pushPowLog(`Hashing #${nextIndex} (Diff ${dynamicDiff} • ${activeMiners}M) • nonce=${Number(m.nonce || 0).toLocaleString()} • ${Math.round(state.hashrate).toLocaleString()} H/s`);
+            renderDashboard();
+            if (state.modalMode === "history") {
+              renderHistoryLogAndCurve();
+            }
+          } else if (m.type === "found") {
+            settled = true;
+            try { w.terminate(); } catch (_) {}
+            if (activeWorker === w) activeWorker = null;
+            if (state.abortFlag) {
+              reject(new Error("MINING_STOPPED"));
+              return;
+            }
+
+            const finalRate = Number(m.hashrate) > 0 ? Number(m.hashrate) : Math.max(1, lastLiveHashrate);
+            const candidate = {
+              index: nextIndex,
+              prevHash: prev.hash,
+              timestamp: ts,
+              difficulty: dynamicDiff,
+              lockedDifficulty: dynamicDiff,
+              activeMiners: activeMiners,
+              nonce: Number(m.nonce || 0),
+              miner: state.wallet.address,
+              rewardCents: rewardCents.toString(),
+              feesCents: feesCents.toString(),
+              tx: selectedTx || null,
+              hash: String(m.hash || "")
+            };
+
+            const validPow = await verifyPowTargetForBlock(candidate);
+            if (!validPow) {
+              reject(new Error("POW_VERIFICATION_FAILED"));
+              return;
+            }
+
+            recordHashrateSample(finalRate);
+            state.chain.push(candidate);
+            pruneMempoolAgainstChain();
+            broadcastSyncMessage("block_mined", { block: candidate });
+            pushBlockToRemoteNode(candidate).catch(() => {});
+            saveToStorage().catch(() => {});
+            pushPowLog(`Block #${nextIndex} verified dSHA256! diff=${dynamicDiff} • activeMiners=${activeMiners} • nonce=${candidate.nonce} • ${Math.round(state.hashrate).toLocaleString()} H/s`);
+            renderDashboard();
+            resolve(candidate);
+          }
+        };
+
+        try {
+          w.postMessage({
+            type: "mine",
+            prefix,
+            targetHex: "0x" + activeTarget.toString(16).padStart(64, "0"),
+            startNonce: 0,
+            batch: batchPref
+          });
+        } catch (_) {
+          settled = true;
+          try { w.terminate(); } catch (__) {}
+          if (activeWorker === w) activeWorker = null;
+          runFallbackPoWSearch(prefix, nextIndex, prev.hash, ts, dynamicDiff, activeMiners, activeTarget, rewardCents, feesCents, selectedTx, resolve, reject);
+        }
+      });
+    }
+
+    async function runAutoMineLoop() {
+      if (autoMineTimer) {
+        clearTimeout(autoMineTimer);
+        autoMineTimer = null;
+      }
+      if (!state.isAutoMining || state.abortFlag) {
+        state.isBusyMining = false;
+        renderDashboard();
+        return;
+      }
+
+      try {
+        const mined = await mineConsensusBlockWithWorker(null, true);
+        const t = STRINGS[state.lang];
+        const rewStr = formatCents(BigInt(mined.rewardCents));
+        setToast(t.blockFound.replace("%d", String(mined.index)).replace("%s", rewStr), false);
+      } catch (err) {
+        if (err && err.message !== "MINING_STOPPED" && err.message !== "WALLET_REQUIRED") {
+          setToast(err.message || "PoW error, retrying...", false);
+          pushPowLog(`Recovering miner loop (${err.message || "retry"})...`);
+        }
+      } finally {
+        state.isBusyMining = false;
+        syncActiveWalletTelemetry(false);
+        emitMinerHeartbeat();
+        renderDashboard();
+      }
+
+      if (state.isAutoMining && !state.abortFlag) {
+        autoMineTimer = setTimeout(() => {
+          runAutoMineLoop();
+        }, 180);
+      }
+    }
+
+    async function handleCoinTap() {
+      if (state.isAutoMining || state.isBusyMining) {
+        stopContinuousMining(true);
+        return;
+      }
+      if (!(await ensureWalletOrPrompt())) return;
+      state.abortFlag = false;
+      state.isAutoMining = true;
+      syncActiveWalletTelemetry(true);
+      emitMinerHeartbeat();
+      renderDashboard();
+      runAutoMineLoop();
+    }
+
+    function handleCoinPointerDown() {
+      const btn = document.getElementById("btnBigCoin");
+      if (btn) btn.classList.add("is-pressed");
+    }
+
+    function handleCoinPointerUp() {
+      const btn = document.getElementById("btnBigCoin");
+      if (btn) btn.classList.remove("is-pressed");
+    }
+
+    async function mineSingleBlockAction() {
+      if (state.isAutoMining || state.isBusyMining) {
+        stopContinuousMining(true);
+        return;
+      }
+      if (!(await ensureWalletOrPrompt())) return;
+
+      state.abortFlag = false;
+      try {
+        const mined = await mineConsensusBlockWithWorker(null, false);
+        const t = STRINGS[state.lang];
+        const rewStr = formatCents(BigInt(mined.rewardCents));
+        setToast(t.blockFound.replace("%d", String(mined.index)).replace("%s", rewStr), false);
+      } catch (err) {
+        if (err && err.message !== "MINING_STOPPED" && err.message !== "WALLET_REQUIRED") {
+          setToast(err.message, true);
+        }
+      } finally {
+        state.isBusyMining = false;
+        emitMinerHeartbeat();
+        renderDashboard();
+      }
+    }
+
+    function openWalletModal(subView = "details") {
+      stopContinuousMining(false);
+      state.modalMode = "wallet";
+      document.getElementById("modalBackdrop").classList.remove("hidden");
+      switchWalletModalView(subView);
+    }
+
+    function switchWalletModalView(subView) {
+      const t = STRINGS[state.lang];
+      document.getElementById("modalTitle").textContent = subView === "details" ? t.walletDetailsTitle : t.modalWalletTitle;
+
+      document.getElementById("modalViewWelcome").classList.toggle("hidden", subView !== "welcome");
+      document.getElementById("modalViewWalletDetails").classList.toggle("hidden", subView !== "details");
+      document.getElementById("modalViewCreate").classList.toggle("hidden", subView !== "create");
+      document.getElementById("modalViewSignIn").classList.toggle("hidden", subView !== "signin");
+      document.getElementById("modalViewHistory").classList.add("hidden");
+      document.getElementById("modalViewSend").classList.add("hidden");
+      document.getElementById("modalViewAbout").classList.add("hidden");
+      const setEl = document.getElementById("modalViewSettings"); if (setEl) setEl.classList.add("hidden");
+
+      setTextSafe("txtWalletDetailsHint", t.walletDetailsHint);
+      setTextSafe("lblDetailPhrase", t.detailPhraseLbl);
+      setTextSafe("lblDetailPrivKey", t.detailPrivKeyLbl);
+      setTextSafe("lblDetailAddress", t.detailAddressLbl);
+      setTextSafe("btnCopyDetailPhrase", t.copy);
+      setTextSafe("btnCopyDetailPrivKey", t.copy);
+      setTextSafe("btnCopyDetailAddress", t.copy);
+      setTextSafe("btnSwitchWalletFromDetails", t.switchWalletBtn);
+      setTextSafe("btnCloseWalletDetails", t.doneBtn);
+
+      setTextSafe("txtModalWelcomeDesc", t.welcomeDesc);
+      setTextSafe("btnOpenCreateView", t.createBtn);
+      setTextSafe("btnOpenSignInView", t.signInBtn);
+      setTextSafe("btnContinueDashModal", t.continueBtn);
+      setTextSafe("btnBackCreateToWelcome", t.backBtn);
+      setTextSafe("btnRegen12Words", t.new12Btn);
+      setTextSafe("lblGeneratedPhrase", t.genPhraseLbl);
+      setTextSafe("btnSmallCopyPhrase", t.copy);
+      setTextSafe("txtSavePhraseHint", t.savePhraseHint);
+      setTextSafe("btnVerifyCreatedWallet", t.verifyCreateBtn);
+      setTextSafe("btnBackSignInToWelcome", t.backBtn);
+      setTextSafe("btnFillSample12", t.sample12Btn);
+      setTextSafe("lblPaste12Words", t.paste12Lbl);
+      const signInTa = document.getElementById("taSignInPhrase");
+      if (signInTa) signInTa.placeholder = t.paste12Ph;
+      setTextSafe("btnExportBackupJson", t.exportJsonBtn);
+      setTextSafe("btnImportBackupJson", t.importJsonBtn);
+      setTextSafe("btnVerifySignInPhrase", t.verifySignInBtn);
+
+      if (subView === "details") {
+        const w = state.wallet || {};
+        document.getElementById("inpDetailPhrase").value = w.phrase ? w.phrase : t.noPhraseImported;
+        document.getElementById("inpDetailPrivKey").value = w.privKeyHex || "";
+        document.getElementById("inpDetailAddress").value = w.address || "";
+      } else if (subView === "create") {
+        if (!state.pendingPhrase) {
+          state.pendingPhrase = generateRandom12Phrase();
+        }
+        document.getElementById("txtGeneratedPhrase").textContent = state.pendingPhrase;
+      }
+      syncAutoGasAcrossWindows(false);
+      clearModalFeedback();
+    }
+
+    function fillSample12Words() {
+      const sample = "amber anchor atlas aurora beacon binary breeze bronze canyon cipher cobalt comet";
+      const ta = document.getElementById("taSignInPhrase");
+      if (ta) {
+        ta.value = sample;
+        ta.focus();
+      }
+      clearModalFeedback();
+    }
+
+    function regeneratePendingPhrase() {
+      state.pendingPhrase = generateRandom12Phrase();
+      document.getElementById("txtGeneratedPhrase").textContent = state.pendingPhrase;
+      clearModalFeedback();
+    }
+
+    async function verifyCreatedPhraseAndEnter() {
+      try {
+        const phraseToVerify = state.pendingPhrase || document.getElementById("txtGeneratedPhrase").textContent;
+        const derived = await deriveWalletFrom12Phrase(phraseToVerify);
+        activateWalletProfile(derived);
+        state.pendingPhrase = "";
+        closeModal();
+        renderDashboard();
+        renderMiniLogBox();
+        setToast(`${STRINGS[state.lang].walletReady} ${derived.address.slice(0, 14)}...`, false);
+      } catch (err) {
+        setToast(err.message, true);
+      }
+    }
+
+    async function verifySignInPhraseAndEnter() {
+      try {
+        const ta = document.getElementById("taSignInPhrase");
+        const raw = ta ? ta.value : "";
+        const derived = await deriveWalletFromSignInInput(raw);
+        activateWalletProfile(derived);
+        if (ta) ta.value = "";
+        closeModal();
+        renderDashboard();
+        renderMiniLogBox();
+        setToast(`${STRINGS[state.lang].walletReady} ${derived.address.slice(0, 14)}...`, false);
+      } catch (err) {
+        setToast(err.message, true);
+      }
+    }
+
+    function drawHashrateCurveCanvas() {
+      const canvas = document.getElementById("canvasHashCurve");
+      if (!canvas) return;
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      const w = Math.max(160, Math.floor(rect.width));
+      const h = Math.max(54, Math.floor(rect.height));
+      if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+      }
+      const ctx = canvas.getContext("2d");
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, w, h);
+
+      const samples = state.hashrateCurve.length ? state.hashrateCurve : [0];
+      const maxVal = Math.max(10, ...samples);
+      const pad = 6;
+      const plotW = w - pad * 2;
+      const plotH = h - pad * 2;
+
+      ctx.beginPath();
+      samples.forEach((val, idx) => {
+        const x = pad + (samples.length === 1 ? plotW / 2 : (idx / (samples.length - 1)) * plotW);
+        const y = pad + plotH - (Math.max(0, val) / maxVal) * plotH;
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = "#fbbf24";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+
+      const peakEl = document.getElementById("txtPeakHashrate");
+      if (peakEl) {
+        peakEl.textContent = `Peak: ${Math.round(state.peakHashrate).toLocaleString()} H/s`;
+      }
+    }
+
+    function renderHistoryLogAndCurve() {
+      const logBox = document.getElementById("historyPowLogRows");
+      if (logBox) {
+        logBox.innerHTML = state.powLogs.length
+          ? state.powLogs.map((l) => `<div>${l.replace(/</g, "&lt;").replace(/>/g, "&gt;")}</div>`).join("")
+          : `<div class="text-slate-500">Real dSHA256 PoW log ready.</div>`;
+        logBox.scrollTop = logBox.scrollHeight;
+      }
+      drawHashrateCurveCanvas();
+    }
+
+    function openHistoryModal() {
+      const t = STRINGS[state.lang];
+      state.modalMode = "history";
+      document.getElementById("modalBackdrop").classList.remove("hidden");
+      document.getElementById("modalTitle").textContent = t.modalHistoryTitle;
+
+      document.getElementById("modalViewWelcome").classList.add("hidden");
+      document.getElementById("modalViewWalletDetails").classList.add("hidden");
+      document.getElementById("modalViewCreate").classList.add("hidden");
+      document.getElementById("modalViewSignIn").classList.add("hidden");
+      document.getElementById("modalViewHistory").classList.remove("hidden");
+      document.getElementById("modalViewSend").classList.add("hidden");
+      document.getElementById("modalViewAbout").classList.add("hidden");
+      const setEl = document.getElementById("modalViewSettings"); if (setEl) setEl.classList.add("hidden");
+
+      document.getElementById("lblHistMinted").textContent = t.histMinted;
+      setTextSafe("valHistCapLabel", t.histCapLabel);
+      document.getElementById("lblHistHeight").textContent = t.histHeight;
+      document.getElementById("btnCloseHistory").textContent = t.closeBtn;
+
+      const minted = getTotalMintedCents();
+      const height = Math.max(0, state.chain.length - 1);
+      const halvingIdx = Math.floor(height / 2100);
+      document.getElementById("valHistMinted").textContent = `${formatCents(minted)} BCT`;
+      document.getElementById("valHistHeight").textContent = `#${height}`;
+      document.getElementById("valHistHalving").textContent = `Halving #${halvingIdx} (/2100)`;
+
+      const activeAddr = state.wallet && state.wallet.address ? state.wallet.address.trim().toLowerCase() : "";
+      const rows = state.chain.slice(1).filter((b) => String(b.miner || "").trim().toLowerCase() === activeAddr).reverse().slice(0, 10);
+      const container = document.getElementById("historyBlockRows");
+      if (rows.length === 0) {
+        container.innerHTML = `<div class="panel-dark rounded-xl p-2 text-center text-[11px] text-slate-400">No blocks mined by active wallet yet.</div>`;
+      } else {
+        container.innerHTML = rows.map((b) => {
+          const rew = formatCents(BigInt(b.rewardCents || "0"));
+          return `
+            <div class="panel-dark rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2 text-[10px] mono">
+              <span class="text-amber-300 font-bold shrink-0">#${b.index}</span>
+              <span class="text-slate-400 truncate">${b.hash}</span>
+              <span class="text-emerald-300 font-bold shrink-0">+${rew}</span>
+            </div>
+          `;
+        }).join("");
+      }
+
+      syncAutoGasAcrossWindows(false);
+      renderHistoryLogAndCurve();
+    }
+
+    async function openSendModal() {
+      if (!(await ensureWalletOrPrompt())) return;
+      stopContinuousMining(false);
+      const t = STRINGS[state.lang];
+      state.modalMode = "send";
+      document.getElementById("modalBackdrop").classList.remove("hidden");
+      document.getElementById("modalTitle").textContent = t.modalSendTitle;
+
+      document.getElementById("modalViewWelcome").classList.add("hidden");
+      document.getElementById("modalViewWalletDetails").classList.add("hidden");
+      document.getElementById("modalViewCreate").classList.add("hidden");
+      document.getElementById("modalViewSignIn").classList.add("hidden");
+      document.getElementById("modalViewHistory").classList.add("hidden");
+      document.getElementById("modalViewSend").classList.remove("hidden");
+      document.getElementById("modalViewAbout").classList.add("hidden");
+      const setEl = document.getElementById("modalViewSettings"); if (setEl) setEl.classList.add("hidden");
+
+      document.getElementById("lblSendRecipient").textContent = t.sendRecipientLbl;
+      document.getElementById("lblSendAmount").textContent = t.sendAmountLbl;
+      document.getElementById("lblSendFee").textContent = t.sendFeeLbl;
+      document.getElementById("lblAvailableToSend").textContent = t.availableLbl;
+      document.getElementById("btnSubmitSendTx").textContent = t.submitSendBtn;
+
+      const feeInput = document.getElementById("inpSendFeeCent");
+      if (feeInput) {
+        feeInput.oninput = () => {
+          feeInput.dataset.userEdited = "1";
+        };
+      }
+      syncAutoGasAcrossWindows(false);
+
+      const avail = getBalanceCents(state.wallet.address);
+      document.getElementById("valAvailableToSend").textContent = `${formatCents(avail)} BCT`;
+    }
+
+    function openAboutCoinModal() {
+      const t = STRINGS[state.lang];
+      state.modalMode = "about";
+      document.getElementById("modalBackdrop").classList.remove("hidden");
+      document.getElementById("modalTitle").textContent = t.modalAboutTitle;
+
+      document.getElementById("modalViewWelcome").classList.add("hidden");
+      document.getElementById("modalViewWalletDetails").classList.add("hidden");
+      document.getElementById("modalViewCreate").classList.add("hidden");
+      document.getElementById("modalViewSignIn").classList.add("hidden");
+      document.getElementById("modalViewHistory").classList.add("hidden");
+      document.getElementById("modalViewSend").classList.add("hidden");
+      document.getElementById("modalViewAbout").classList.remove("hidden");
+      const setEl = document.getElementById("modalViewSettings"); if (setEl) setEl.classList.add("hidden");
+
+      document.getElementById("lblAboutOverview").textContent = t.aboutOverview;
+      document.getElementById("txtAboutDesc").textContent = t.aboutDesc;
+      document.getElementById("lblAboutMaxSupply").textContent = t.aboutMaxSupply;
+      setTextSafe("valAboutMaxSupply", t.aboutMaxSupplyVal);
+      setTextSafe("valAboutMaxSupplyCent", t.aboutMaxSupplyCent);
+      document.getElementById("lblAboutBlockReward").textContent = t.aboutBlockReward;
+      document.getElementById("txtAboutRewardSub").textContent = t.aboutRewardSub;
+      document.getElementById("lblAboutHalving").textContent = t.aboutHalving;
+      setTextSafe("valAboutHalving", t.aboutHalvingVal);
+      document.getElementById("txtAboutHalvingSub").textContent = t.aboutHalvingSub;
+      document.getElementById("lblAboutGasFee").textContent = t.aboutGasFee;
+      syncAutoGasAcrossWindows(false);
+      document.getElementById("btnCloseAbout").textContent = t.aboutCloseBtn;
+    }
+
+    function openSettingsModal() {
+      const t = STRINGS[state.lang] || STRINGS.en;
+      state.modalMode = "settings";
+      document.getElementById("modalBackdrop").classList.remove("hidden");
+      document.getElementById("modalTitle").textContent = t.modalSettingsTitle;
+
+      document.getElementById("modalViewWelcome").classList.add("hidden");
+      document.getElementById("modalViewWalletDetails").classList.add("hidden");
+      document.getElementById("modalViewCreate").classList.add("hidden");
+      document.getElementById("modalViewSignIn").classList.add("hidden");
+      document.getElementById("modalViewHistory").classList.add("hidden");
+      document.getElementById("modalViewSend").classList.add("hidden");
+      document.getElementById("modalViewAbout").classList.add("hidden");
+      document.getElementById("modalViewSettings").classList.remove("hidden");
+
+      setTextSafe("lblSetNodeUrl", t.setNodeUrlLbl);
+      setTextSafe("btnSaveNodeUrl", t.setSaveBtn);
+      setTextSafe("btnSyncNodeNow", t.setSyncNowBtn);
+      setTextSafe("btnResetLocalNode", t.setDefaultLocalBtn);
+      setTextSafe("lblSetMiningTitle", t.setMiningTitleLbl);
+      setTextSafe("lblSetEngineMode", t.setEngineModeLbl);
+      setTextSafe("lblSetBatchSize", t.setBatchSizeLbl);
+      setTextSafe("lblSetAutoCleanMempool", t.setAutoCleanLbl);
+      setTextSafe("lblSetToolsTitle", t.setToolsTitleLbl);
+      setTextSafe("btnSetExportJson", t.setExportJsonBtn);
+      setTextSafe("btnSetOpenWallet", t.setOpenWalletBtn);
+      setTextSafe("btnSetVerifyChain", t.setVerifyChainBtn);
+      setTextSafe("btnCloseSettings", t.doneBtn);
+
+      const memCount = Array.isArray(state.mempool) ? state.mempool.length : 0;
+      setTextSafe("btnSetClearMempool", `${t.setClearMempoolBtn} (${memCount})`);
+
+      const nodeInp = document.getElementById("inpSetNodeUrl");
+      if (nodeInp) nodeInp.value = getNormalizedNodeUrl();
+
+      const badge = document.getElementById("badgeNodeStatus");
+      if (badge) {
+        if (remoteNodeStats.connected) {
+          badge.textContent = t.setNodeConnected;
+          badge.className = "mono text-[9px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30";
+        } else {
+          badge.textContent = t.setNodeOffline;
+          badge.className = "mono text-[9px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30";
+        }
+      }
+
+      const prefs = state.miningPrefs || { engineMode: "auto", batchSize: 600, autoCleanMempool: true, autoResumeMining: true };
+      const selEngine = document.getElementById("selSetEngineMode");
+      const selBatch = document.getElementById("selSetBatchSize");
+      const chkClean = document.getElementById("chkSetAutoCleanMempool");
+      if (selEngine) selEngine.value = prefs.engineMode || "auto";
+      if (selBatch) selBatch.value = String(prefs.batchSize || 600);
+      if (chkClean) chkClean.checked = prefs.autoCleanMempool !== false;
+
+      const fb = document.getElementById("settingsFeedbackLine");
+      if (fb) fb.textContent = "";
+    }
+
+    function setSettingsFeedback(msg, isErr = false) {
+      const fb = document.getElementById("settingsFeedbackLine");
+      if (fb) {
+        fb.textContent = msg || "";
+        fb.className = `mono text-[10px] text-center min-h-[14px] truncate ${isErr ? "text-rose-400" : "text-emerald-300"}`;
+      }
+    }
+
+    async function saveNodeUrlFromSettings() {
+      const t = STRINGS[state.lang] || STRINGS.en;
+      const inp = document.getElementById("inpSetNodeUrl");
+      const raw = inp ? String(inp.value || "").replace(/\s+/g, "").replace(/\/+$/, "") : "";
+      if (!/^https?:\/\//i.test(raw)) {
+        setSettingsFeedback("URL must start with http:// or https://", true);
+        return;
+      }
+      if (inp) inp.value = raw;
+      await setBitcentNodeUrl(raw, false);
+      setSettingsFeedback(t.setNodeSaved, false);
+      await triggerManualNodeSync();
+    }
+
+    async function resetNodeToLocalhost() {
+      const localUrl = "http://127.0.0.1:3000";
+      const inp = document.getElementById("inpSetNodeUrl");
+      if (inp) inp.value = localUrl;
+      await setBitcentNodeUrl(localUrl, false);
+      await triggerManualNodeSync();
+    }
+
+    async function triggerManualNodeSync() {
+      const t = STRINGS[state.lang] || STRINGS.en;
+      const ok = await syncWithRemoteNode();
+      const badge = document.getElementById("badgeNodeStatus");
+      if (badge) {
+        badge.textContent = ok ? t.setNodeConnected : t.setNodeOffline;
+        badge.className = ok
+          ? "mono text-[9px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30"
+          : "mono text-[9px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30";
+      }
+      setSettingsFeedback(ok ? `${t.setNodeConnected} (#${Math.max(0, state.chain.length - 1)})` : t.setNodeOffline, !ok);
+    }
+
+    async function saveMiningPrefsFromSettings() {
+      const t = STRINGS[state.lang] || STRINGS.en;
+      const selEngine = document.getElementById("selSetEngineMode");
+      const selBatch = document.getElementById("selSetBatchSize");
+      const chkClean = document.getElementById("chkSetAutoCleanMempool");
+      state.miningPrefs = {
+        engineMode: selEngine ? selEngine.value : "auto",
+        batchSize: selBatch ? Number(selBatch.value) || 600 : 600,
+        autoCleanMempool: chkClean ? Boolean(chkClean.checked) : true,
+        autoResumeMining: state.miningPrefs ? state.miningPrefs.autoResumeMining !== false : true
+      };
+      await saveToStorage();
+      setSettingsFeedback(t.setPrefsSaved, false);
+    }
+
+    async function clearPendingMempoolAction() {
+      const t = STRINGS[state.lang] || STRINGS.en;
+      state.mempool = [];
+      await saveToStorage();
+      setTextSafe("btnSetClearMempool", `${t.setClearMempoolBtn} (0)`);
+      setSettingsFeedback(t.setMempoolCleared, false);
+    }
+
+    async function runManualLedgerAudit() {
+      const t = STRINGS[state.lang] || STRINGS.en;
+      const res = await verifyChainIntegrityStrict(state.chain);
+      if (res.valid) {
+        setSettingsFeedback(t.setAuditOk.replace("%d", String(state.chain.length - 1)), false);
+      } else {
+        setSettingsFeedback(`Block #${res.badIndex}: ${res.reason}`, true);
+      }
+    }
+
+    async function executeSendTransaction() {
+      if (!state.wallet || !state.wallet.address) return;
+      const t = STRINGS[state.lang] || STRINGS.en;
+      try {
+        const toAddr = String(document.getElementById("inpSendTo").value || "").trim().toLowerCase();
+        const amtRaw = String(document.getElementById("inpSendAmount").value || "").trim();
+        const feeInputEl = document.getElementById("inpSendFeeCent");
+        const autoFeeCents = calculateNetworkAutoGasFeeCents();
+        const feeRaw = feeInputEl && feeInputEl.dataset.userEdited
+          ? String(feeInputEl.value || "").trim()
+          : autoFeeCents.toString();
+
+        if (!(await validateBitcentAddress(toAddr))) {
+          setToast(t.errRecipient, true);
+          return;
+        }
+
+        const amountCents = parseBctInputToCents(amtRaw);
+        if (amountCents === null || amountCents < 1n) {
+          setToast(t.errAmount, true);
+          return;
+        }
+
+        if (!/^\d+$/.test(feeRaw)) {
+          setToast(t.errFee, true);
+          return;
+        }
+        const feeCents = BigInt(feeRaw);
+        if (feeCents < MIN_FEE_CENTS || feeCents > MAX_FEE_CENTS) {
+          setToast(t.errFee, true);
+          return;
+        }
+
+        const senderAddrNorm = String(state.wallet.address).trim().toLowerCase();
+        if (toAddr === senderAddrNorm) {
+          setToast("Recipient address cannot be the same as sender address.", true);
+          return;
+        }
+
+        const senderBal = getBalanceCents(senderAddrNorm);
+        if (senderBal < amountCents + feeCents) {
+          setToast(t.errBalance, true);
+          return;
+        }
+
+        const nonceArr = new Uint32Array(2);
+        crypto.getRandomValues(nonceArr);
+        const txNonceHex = toHex(new Uint8Array(nonceArr.buffer));
+
+        const txPayload = {
+          from: senderAddrNorm,
+          to: toAddr,
+          amountCents: amountCents.toString(),
+          feeCents: feeCents.toString(),
+          txNonce: txNonceHex,
+          timestamp: Math.floor(Date.now() / 1000)
+        };
+        const signed = await signTransactionPayload(txPayload, state.wallet.privKeyHex);
+        txPayload.signatureHex = signed.signatureHex;
+        txPayload.senderPubKeyHex = signed.pubKeyHex;
+        txPayload.txId = await dsha256Hex(JSON.stringify(txPayload));
+
+        await enqueueVerifiedTransaction(txPayload);
+        await saveToStorage();
+        closeModal();
+
+        state.abortFlag = false;
+        const minedBlock = await mineConsensusBlockWithWorker(txPayload, false);
+        const blockRef = minedBlock && typeof minedBlock === "object"
+          ? minedBlock
+          : state.chain[state.chain.length - 1];
+
+        await saveToStorage();
+        renderDashboard();
+        renderMiniLogBox();
+
+        document.getElementById("inpSendTo").value = "";
+        document.getElementById("inpSendAmount").value = "";
+        const confirmedIndex = blockRef && blockRef.index !== undefined
+          ? String(blockRef.index)
+          : String(Math.max(0, state.chain.length - 1));
+        setToast(
+          t.txConfirmed.replace("%d", confirmedIndex).replace("%s", feeCents.toString()),
+          false
+        );
+      } catch (err) {
+        if (err && err.message !== "MINING_STOPPED" && err.message !== "WALLET_REQUIRED") {
+          setToast(err.message || "Transaction failed.", true);
+        }
+      } finally {
+        state.isBusyMining = false;
+        emitMinerHeartbeat();
+        renderDashboard();
+      }
+    }
+
+    function closeModal() {
+      clearModalFeedback();
+      state.modalMode = null;
+      document.getElementById("modalBackdrop").classList.add("hidden");
+    }
+
+    function setLanguage(lang) {
+      state.lang = lang === "id" ? "id" : "en";
+      saveToStorage();
+      renderDashboard();
+      if (state.modalMode === "wallet") {
+        const activeSub = !document.getElementById("modalViewWalletDetails").classList.contains("hidden")
+          ? "details"
+          : !document.getElementById("modalViewCreate").classList.contains("hidden")
+            ? "create"
+            : !document.getElementById("modalViewSignIn").classList.contains("hidden")
+              ? "signin"
+              : "welcome";
+        switchWalletModalView(activeSub);
+      } else if (state.modalMode === "history") {
+        openHistoryModal();
+      } else if (state.modalMode === "send") {
+        openSendModal();
+      } else if (state.modalMode === "about") {
+        openAboutCoinModal();
+      } else if (state.modalMode === "settings") {
+        openSettingsModal();
+      }
+    }
+
+    async function copyTextValue(textVal, btnId, sourceInputId = "") {
+      const sourceNode = sourceInputId ? document.getElementById(sourceInputId) : null;
+      const rawText = String(
+        textVal ||
+        (sourceNode ? ("value" in sourceNode ? sourceNode.value : sourceNode.textContent) : "") ||
+        ""
+      ).trim();
+      if (!rawText) return;
+
+      const now = Date.now();
+      if (rawText === lastCopiedValue && now - lastCopiedStamp < 250) {
+        return;
+      }
+      lastCopiedValue = rawText;
+      lastCopiedStamp = now;
+
+      const t = STRINGS[state.lang] || STRINGS.en;
+      let copiedOk = false;
+
+      try {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function" && window.isSecureContext) {
+          await navigator.clipboard.writeText(rawText);
+          copiedOk = true;
+        }
+      } catch (_) {
+        copiedOk = false;
+      }
+
+      if (!copiedOk) {
+        try {
+          const helper = document.createElement("textarea");
+          helper.value = rawText;
+          helper.setAttribute("aria-hidden", "true");
+          helper.style.position = "fixed";
+          helper.style.top = "50%";
+          helper.style.left = "50%";
+          helper.style.width = "1px";
+          helper.style.height = "1px";
+          helper.style.padding = "0";
+          helper.style.border = "0";
+          helper.style.opacity = "0.001";
+          document.body.appendChild(helper);
+
+          helper.focus({ preventScroll: true });
+          helper.select();
+          helper.setSelectionRange(0, rawText.length);
+
+          copiedOk = Boolean(document.execCommand && document.execCommand("copy"));
+          document.body.removeChild(helper);
+        } catch (_) {
+          copiedOk = false;
+        }
+      }
+
+      if (sourceNode) {
+        const wasReadonly = Boolean(sourceNode.readOnly);
+        try {
+          if (wasReadonly) sourceNode.readOnly = false;
+          if ("setSelectionRange" in sourceNode && typeof sourceNode.setSelectionRange === "function") {
+            sourceNode.focus({ preventScroll: true });
+            sourceNode.select();
+            sourceNode.setSelectionRange(0, rawText.length);
+            if (!copiedOk && document.execCommand) {
+              copiedOk = Boolean(document.execCommand("copy"));
+            }
+          } else if (window.getSelection && document.createRange) {
+            const range = document.createRange();
+            range.selectNodeContents(sourceNode);
+            const sel = window.getSelection();
+            sel.removeAllRanges();
+            sel.addRange(range);
+          }
+        } catch (_) {
+        } finally {
+          if (wasReadonly) sourceNode.readOnly = true;
+        }
+      }
+
+      const btn = document.getElementById(btnId);
+      if (copiedOk) {
+        setToast(`${t.copied}: ${rawText.slice(0, 26)}${rawText.length > 26 ? "..." : ""}`, false);
+        if (btn) {
+          const prevLabel = btn.textContent;
+          btn.textContent = t.copied;
+          setTimeout(() => {
+            btn.textContent = prevLabel === t.copied ? t.copy : prevLabel;
+          }, 1300);
+        }
+      } else {
+        try {
+          window.prompt(`${t.copy} (${t.detailAddressLbl}):`, rawText);
+        } catch (_) {}
+        setToast("Teks disorot — tekan lama lalu pilih Salin.", true);
+      }
+    }
+
+    if (syncChannel) {
+      syncChannel.onmessage = async (ev) => {
+        const msg = ev && ev.data;
+        if (!msg || msg.senderSessionId === instanceSessionId) return;
+        if (msg.type === "miner_heartbeat" && msg.payload) {
+          const key = String(msg.payload.address || "").trim().toLowerCase();
+          if (key) {
+            peerActiveMiners[key] = {
+              active: Boolean(msg.payload.active),
+              ts: Math.floor(Date.now() / 1000)
+            };
+          }
+          renderDashboard();
+        } else if (msg.type === "tx_broadcast" && msg.payload && msg.payload.tx) {
+          try {
+            await enqueueVerifiedTransaction(msg.payload.tx);
+          } catch (_) {}
+        } else if (msg.type === "block_mined" && msg.payload && msg.payload.block) {
+          const blk = msg.payload.block;
+          if (blk && typeof blk.index === "number" && blk.index === state.chain.length) {
+            const trial = state.chain.concat([blk]);
+            const check = await verifyChainIntegrityStrict(trial);
+            if (check.valid) {
+              state.chain = trial;
+              pruneMempoolAgainstChain();
+              await saveToStorage();
+              pushPowLog(`Synced Block #${blk.index} from peer tab/node.`);
+              renderDashboard();
+            }
+          }
+        }
+      };
+    }
+
+    window.addEventListener("storage", async (ev) => {
+      if (!ev || (ev.key !== STORAGE_KEY && ev.key !== ENC_STORAGE_KEY && ev.key !== "bitcent_node_url")) return;
+      if (state.isAutoMining || state.isBusyMining) return;
+      await loadFromStorage();
+      renderDashboard();
+      renderMiniLogBox();
+    });
+
+    (async function initApp() {
+      await loadFromStorage();
+      await syncWithRemoteNode();
+      const hadExistingWallet = Boolean(state.wallet && state.wallet.address);
+      if (!hadExistingWallet) {
+        const starterPhrase = generateRandom12Phrase();
+        const derived = await deriveWalletFrom12Phrase(starterPhrase);
+        activateWalletProfile(derived);
+      } else {
+        ensureWalletVaultEntry(state.wallet);
+      }
+      state.onboardingPending = false;
+      emitMinerHeartbeat();
+      renderDashboard();
+      renderMiniLogBox();
+      openWalletModal("welcome");
+
+      if (state.isAutoMining && state.miningPrefs && state.miningPrefs.autoResumeMining !== false) {
+        closeModal();
+        state.abortFlag = false;
+        pushPowLog("Auto-resuming consensus mining with saved node & ledger...");
+        runAutoMineLoop();
+      }
+
+      window.addEventListener("resize", () => {
+        if (state.modalMode === "history") {
+          drawHashrateCurveCanvas();
+        }
+      });
+
+      uptimeTicker = setInterval(() => {
+        const isMiningNow = Boolean(state.isAutoMining || state.isBusyMining);
+        if (isMiningNow) {
+          state.uptimeSeconds += 1;
+          syncActiveWalletTelemetry(false);
+          renderDashboard();
+        }
+        emitMinerHeartbeat();
+      }, 1000);
+
+      nodeSyncTicker = setInterval(() => {
+        syncWithRemoteNode();
+      }, 8000);
+    })();
+  </script>
+</body>
+</html>
