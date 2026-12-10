@@ -474,7 +474,7 @@
           <label id="lblPaste12Words" for="taSignInPhrase" class="block text-xs font-semibold text-slate-200">
             Paste 12-word passphrase or private key
           </label>
-          <textarea id="taSignInPhrase" rows="4" placeholder="12 words OR hex (64/128 chars) / WIF / PEM / key" class="w-full rounded-2xl bg-slate-950/90 border border-slate-700 focus:border-amber-400 focus:outline-none p-3 mono text-xs text-amber-200 resize-none"></textarea>
+          <textarea id="taSignInPhrase" rows="4" placeholder="12 words OR hex (64/128 char) / WIF / PEM / key" class="w-full rounded-2xl bg-slate-950/90 border border-slate-700 focus:border-amber-400 focus:outline-none p-3 mono text-xs text-amber-200 resize-none"></textarea>
           <div class="flex items-center justify-between gap-2 pt-0.5">
             <button id="btnExportBackupJson" type="button" onclick="exportChainBackupJson()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold text-emerald-300">
               Export JSON
@@ -682,13 +682,17 @@
               <button id="btnSetExportJson" type="button" onclick="exportChainBackupJson()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold text-emerald-300">
                 Export Backup JSON
               </button>
+              <label id="btnSetImportJson" for="inpImportBackupFileSettings" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold text-sky-300 text-center cursor-pointer">
+                Import Backup JSON
+              </label>
               <button id="btnSetOpenWallet" type="button" onclick="openWalletModal('welcome')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold text-sky-300">
                 Create / Switch Wallet
               </button>
-              <button id="btnSetVerifyChain" type="button" onclick="runManualLedgerAudit()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold text-violet-300">
+              <button id="btnSetVerifyChain" type="button" onclick="runManualLedgerAudit()" class="col-span-2 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold text-violet-300">
                 Verify Chain & Ledger
               </button>
             </div>
+            <input id="inpImportBackupFileSettings" type="file" accept="application/json,.json" class="hidden" onchange="importChainBackupJson(event)" />
           </div>
 
           <div id="settingsFeedbackLine" class="mono text-[10px] text-emerald-300 text-center min-h-[14px] truncate"></div>
@@ -864,6 +868,7 @@
         setToolsTitleLbl: "Ledger & Wallet Tools",
         setClearMempoolBtn: "Clear Mempool",
         setExportJsonBtn: "Export Backup JSON",
+        setImportJsonBtn: "Import Backup JSON",
         setOpenWalletBtn: "Create / Switch Wallet",
         setVerifyChainBtn: "Verify Chain & Ledger",
         setNodeConnected: "Connected",
@@ -963,6 +968,7 @@
         setToolsTitleLbl: "Alat Ledger & Dompet",
         setClearMempoolBtn: "Bersihkan Mempool",
         setExportJsonBtn: "Ekspor Cadangan JSON",
+        setImportJsonBtn: "Impor Cadangan JSON",
         setOpenWalletBtn: "Buat / Ganti Dompet",
         setVerifyChainBtn: "Verifikasi Rantai & Saldo",
         setNodeConnected: "Terhubung",
@@ -2301,6 +2307,9 @@
           }`;
         }
       }
+      if (state.modalMode === "settings") {
+        setSettingsFeedback(state.lastToast, state.toastError);
+      }
     }
 
     function clearModalFeedback() {
@@ -2454,7 +2463,20 @@
         };
       }
 
-      if ((!chainArr || chainArr.length === 0) && !walletObj) return null;
+      const vaultObj = parsed.walletsVault && typeof parsed.walletsVault === "object"
+        ? parsed.walletsVault
+        : {};
+
+      if (!walletObj) {
+        const firstVaultKey = Object.keys(vaultObj)[0];
+        if (firstVaultKey && vaultObj[firstVaultKey] && vaultObj[firstVaultKey].address) {
+          walletObj = vaultObj[firstVaultKey];
+        }
+      }
+
+      if ((!chainArr || chainArr.length === 0) && !walletObj && Object.keys(vaultObj).length === 0) {
+        return null;
+      }
 
       const parsedNodeUrl = (typeof parsed.nodeUrl === "string" && /^https?:\/\//i.test(parsed.nodeUrl.trim()))
         ? parsed.nodeUrl.trim().replace(/\/+$/, "")
@@ -2464,7 +2486,7 @@
         lang: parsed.lang === "id" ? "id" : "en",
         nodeUrl: parsedNodeUrl,
         wallet: walletObj,
-        walletsVault: parsed.walletsVault && typeof parsed.walletsVault === "object" ? parsed.walletsVault : {},
+        walletsVault: vaultObj,
         chain: chainArr && chainArr.length > 0 ? chainArr : null,
         mempool: Array.isArray(parsed.mempool) ? parsed.mempool : [],
         hashrate: Number(parsed.hashrate) || 0,
@@ -2648,6 +2670,7 @@
           } : null,
           walletsVault: state.walletsVault,
           chain: state.chain,
+          mempool: state.mempool,
           hashrate: state.hashrate,
           uptimeSeconds: state.uptimeSeconds
         };
@@ -2675,22 +2698,36 @@
           const parsed = JSON.parse(String(reader.result || ""));
           const norm = normalizeImportedPayload(parsed);
           if (!norm) throw new Error(STRINGS[state.lang].errBackupFile);
-          const validChain = await verifyChainIntegrityStrict(norm.chain || []);
-          if (!validChain.valid) {
-            throw new Error(`Invalid chain at block #${validChain.badIndex} (${validChain.reason})`);
+
+          if (norm.chain) {
+            const validChain = await verifyChainIntegrityStrict(norm.chain);
+            if (!validChain.valid) {
+              throw new Error(`Invalid chain at block #${validChain.badIndex} (${validChain.reason})`);
+            }
+            state.chain = norm.chain;
           }
+
           state.lang = norm.lang;
-          if (norm.nodeUrl) state.nodeUrl = norm.nodeUrl;
-          state.chain = norm.chain;
-          state.walletsVault = Object.assign({}, norm.walletsVault);
+          if (norm.nodeUrl) {
+            state.nodeUrl = norm.nodeUrl;
+            try { localStorage.setItem("bitcent_node_url", norm.nodeUrl); } catch (_) {}
+          }
+          if (norm.walletsVault && Object.keys(norm.walletsVault).length > 0) {
+            state.walletsVault = Object.assign({}, state.walletsVault, norm.walletsVault);
+          }
+          if (Array.isArray(norm.mempool)) {
+            state.mempool = norm.mempool;
+          }
+          pruneMempoolAgainstChain();
+
           if (norm.wallet && norm.wallet.address) {
             state.wallet = norm.wallet;
             const entry = ensureWalletVaultEntry(norm.wallet);
-            state.hashrate = Number(entry.hashrate) || norm.hashrate;
-            state.peakHashrate = Number(entry.peakHashrate) || norm.peakHashrate;
-            state.hashrateCurve = Array.isArray(entry.hashrateCurve) && entry.hashrateCurve.length ? entry.hashrateCurve.slice() : norm.hashrateCurve;
-            state.powLogs = Array.isArray(entry.powLogs) ? entry.powLogs.slice() : norm.powLogs;
-            state.uptimeSeconds = Number(entry.uptimeSeconds) || norm.uptimeSeconds;
+            state.hashrate = Number(entry && entry.hashrate) || norm.hashrate;
+            state.peakHashrate = Number(entry && entry.peakHashrate) || norm.peakHashrate;
+            state.hashrateCurve = Array.isArray(entry && entry.hashrateCurve) && entry.hashrateCurve.length ? entry.hashrateCurve.slice() : norm.hashrateCurve;
+            state.powLogs = Array.isArray(entry && entry.powLogs) && entry.powLogs.length ? entry.powLogs.slice() : norm.powLogs;
+            state.uptimeSeconds = Number(entry && entry.uptimeSeconds) || norm.uptimeSeconds;
           } else {
             state.hashrate = norm.hashrate;
             state.peakHashrate = norm.peakHashrate;
@@ -2698,6 +2735,7 @@
             state.powLogs = norm.powLogs;
             state.uptimeSeconds = norm.uptimeSeconds;
           }
+
           await saveToStorage();
           closeModal();
           renderDashboard();
@@ -3408,6 +3446,7 @@
       setTextSafe("lblSetAutoCleanMempool", t.setAutoCleanLbl);
       setTextSafe("lblSetToolsTitle", t.setToolsTitleLbl);
       setTextSafe("btnSetExportJson", t.setExportJsonBtn);
+      setTextSafe("btnSetImportJson", t.setImportJsonBtn);
       setTextSafe("btnSetOpenWallet", t.setOpenWalletBtn);
       setTextSafe("btnSetVerifyChain", t.setVerifyChainBtn);
       setTextSafe("btnCloseSettings", t.doneBtn);
