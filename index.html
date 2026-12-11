@@ -857,6 +857,7 @@
         blockFound: "Valid Block #%d mined! Reward: +%s BIT",
         txConfirmed: "Tx mined in Block #%d! Auto Fee: %s BIT",
         miningStopped: "Mining stopped immediately.",
+        nodeSyncedManualStart: "Node synced! Mining ready — does NOT auto-start. Tap coin or Mine to start.",
         modalSettingsTitle: "Node & Mining Settings",
         setNodeUrlLbl: "Consensus Node URL",
         setSaveBtn: "Save",
@@ -874,7 +875,7 @@
         setVerifyChainBtn: "Verify Chain & Ledger",
         setNodeConnected: "Connected",
         setNodeOffline: "Offline / Local",
-        setNodeSaved: "Node URL saved & auto-sync active.",
+        setNodeSaved: "Node URL saved. Mining will NOT auto-start until tapped.",
         setMempoolCleared: "Pending mempool cleared.",
         setPrefsSaved: "Mining preferences saved.",
         setAuditOk: "Ledger & chain verified OK (%d blocks)."
@@ -957,6 +958,7 @@
         blockFound: "Blok Valid #%d ditambang! Reward: +%s BIT",
         txConfirmed: "Tx masuk Blok #%d! Fee Otomatis: %s BIT",
         miningStopped: "Penambangan dihentikan seketika.",
+        nodeSyncedManualStart: "Peringatan: Node tersinkronisasi! Penambangan TIDAK otomatis berjalan—ketuk koin atau Tambang untuk mulai.",
         modalSettingsTitle: "Pengaturan Node & Mining",
         setNodeUrlLbl: "URL Node Konsensus",
         setSaveBtn: "Simpan",
@@ -974,7 +976,7 @@
         setVerifyChainBtn: "Verifikasi Rantai & Saldo",
         setNodeConnected: "Terhubung",
         setNodeOffline: "Offline / Lokal",
-        setNodeSaved: "URL Node tersimpan & sinkron otomatis aktif.",
+        setNodeSaved: "URL Node tersimpan. Penambangan tidak otomatis jalan sebelum diketuk.",
         setMempoolCleared: "Antrean mempool dibersihkan.",
         setPrefsSaved: "Konfigurasi mining disimpan.",
         setAuditOk: "Rantai & saldo valid (%d blok)."
@@ -1807,27 +1809,7 @@
       return res.json();
     }
 
-    function notifyMiningRunningAfterNodeSync(baseUrl) {
-      const activeNow = Boolean(state.isAutoMining || state.isBusyMining);
-      const alertMsg = state.lang === "id"
-        ? `Peringatan: Penambangan berjalan setelah terkoneksi & sinkron dengan Node URL (${baseUrl}).`
-        : `Warning: Mining is running after connecting & syncing with Node URL (${baseUrl}).`;
-      setToast(alertMsg, false);
-      pushPowLog(alertMsg);
-      if (state.modalMode === "settings") {
-        setSettingsFeedback(alertMsg, false);
-      }
-      if (!activeNow) {
-        state.abortFlag = false;
-        state.isAutoMining = true;
-        syncActiveWalletTelemetry(true);
-        emitMinerHeartbeat();
-        renderDashboard();
-        runAutoMineLoop();
-      }
-    }
-
-    async function syncWithRemoteNode() {
+    async function syncWithRemoteNode(notifyManualStartWarning = false) {
       const baseUrl = getNormalizedNodeUrl();
       if (!baseUrl) return false;
       try {
@@ -1838,39 +1820,19 @@
         }
         const wasOffline = !remoteNodeStats.connected;
         remoteNodeStats.connected = true;
-        if (wasOffline) {
-          pushPowLog(`Connected to Bit Node (${baseUrl})`);
+
+        // Pastikan penambangan tidak berjalan otomatis setelah koneksi/sinkronisasi node
+        if (!state.isBusyMining) {
+          state.isAutoMining = false;
         }
+
         if (typeof data.activeMiners === "number") {
           remoteNodeStats.activeMiners = Math.max(1, data.activeMiners);
         }
         if (typeof data.nextDifficulty === "number") {
           remoteNodeStats.nextDifficulty = data.nextDifficulty;
         }
-        let changed = false;
-        if (Array.isArray(data.chain) && data.chain.length > 0) {
-          if (data.chain.length > state.chain.length) {
-            const check = await verifyChainIntegrityStrict(data.chain);
-            if (check.valid) {
-              state.chain = data.chain;
-              changed = true;
-              pushPowLog(`Synced chain from node • Height #${state.chain.length - 1}`);
-            }
-          } else if (state.chain.length > data.chain.length) {
-            let seedRes = await fetch(`${baseUrl}/api/sync-seed`, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ chain: state.chain })
-            }).catch(() => null);
-            if (!seedRes || seedRes.status === 404) {
-              await fetch(`${baseUrl}/sync`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ chain: state.chain })
-              }).catch(() => {});
-            }
-          }
-        }
+
         const incomingMempool = Array.isArray(data.mempool)
           ? data.mempool
           : (Array.isArray(data.pendingTransactions) ? data.pendingTransactions : []);
@@ -1878,19 +1840,22 @@
           if (tx && tx.txId && !state.mempool.some((m) => String(m.txId) === String(tx.txId))) {
             if (await verifyTransactionSignature(tx)) {
               state.mempool.push(tx);
-              changed = true;
             }
           }
         }
         pruneMempoolAgainstChain();
-        if (changed) {
-          await saveToStorage();
-          if (!state.isBusyMining && !state.isAutoMining) {
-            renderDashboard();
-            renderMiniLogBox();
-          }
+
+        const warnMsg = STRINGS[state.lang].nodeSyncedManualStart;
+        if (wasOffline || notifyManualStartWarning) {
+          pushPowLog(`Connected to Bit Node (${baseUrl})`);
+          pushPowLog(warnMsg);
+          setToast(warnMsg, false);
         }
-        notifyMiningRunningAfterNodeSync(baseUrl);
+
+        if (!state.isBusyMining && !state.isAutoMining) {
+          renderDashboard();
+          renderMiniLogBox();
+        }
         return true;
       } catch (_) {
         remoteNodeStats.connected = false;
@@ -1943,7 +1908,7 @@
         }
         const data = await res.json();
         if (res.status === 409) {
-          await syncWithRemoteNode();
+          await syncWithRemoteNode(false);
         }
         return data;
       } catch (_) {
@@ -2100,20 +2065,14 @@
         authType: walletObj.authType || (existing ? existing.authType : "passphrase_12")
       };
       const entry = ensureWalletVaultEntry(state.wallet);
-      entry.hashrate = 0;
-      entry.peakHashrate = 0;
-      entry.hashrateCurve = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
-      entry.powLogs = [];
-      entry.uptimeSeconds = 0;
-      entry.isAutoMining = false;
-      entry.isBusyMining = false;
-
-      state.hashrate = 0;
-      state.peakHashrate = 0;
-      lastLiveHashrate = 0;
-      state.hashrateCurve = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
-      state.powLogs = [];
-      state.uptimeSeconds = 0;
+      state.hashrate = Number(entry.hashrate) || 0;
+      state.peakHashrate = Number(entry.peakHashrate) || 0;
+      lastLiveHashrate = state.hashrate;
+      state.hashrateCurve = Array.isArray(entry.hashrateCurve) && entry.hashrateCurve.length
+        ? entry.hashrateCurve.slice()
+        : [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+      state.powLogs = Array.isArray(entry.powLogs) ? entry.powLogs.slice() : [];
+      state.uptimeSeconds = Number(entry.uptimeSeconds) || 0;
       state.onboardingPending = false;
       saveToStorage();
     }
@@ -2376,7 +2335,6 @@
     }
 
     function buildStorageSnapshot(compact = false) {
-      syncActiveWalletTelemetry(false);
       const slimVault = {};
       if (state.walletsVault && typeof state.walletsVault === "object") {
         for (const [k, v] of Object.entries(state.walletsVault)) {
@@ -2403,14 +2361,14 @@
         nodeUrl: getActiveNodeUrl(),
         wallet: state.wallet,
         walletsVault: slimVault,
-        chain: state.chain,
-        mempool: Array.isArray(state.mempool) ? state.mempool.slice(-20) : [],
+        chain: Array.isArray(state.chain) && state.chain.length > 0 ? [state.chain[0]] : [],
+        mempool: [],
         hashrate: 0,
         peakHashrate: 0,
         hashrateCurve: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
         powLogs: [],
         uptimeSeconds: 0,
-        miningPrefs: state.miningPrefs || { engineMode: "auto", batchSize: 600, autoCleanMempool: true, autoResumeMining: false }
+        miningPrefs: Object.assign({}, state.miningPrefs || { engineMode: "auto", batchSize: 600, autoCleanMempool: true, autoResumeMining: false }, { autoResumeMining: false })
       });
     }
 
@@ -2536,7 +2494,7 @@
               engineMode: ["auto", "worker", "async"].includes(parsed.miningPrefs.engineMode) ? parsed.miningPrefs.engineMode : "auto",
               batchSize: Math.max(100, Math.min(5000, Number(parsed.miningPrefs.batchSize) || 600)),
               autoCleanMempool: parsed.miningPrefs.autoCleanMempool !== false,
-              autoResumeMining: Boolean(parsed.miningPrefs.autoResumeMining)
+              autoResumeMining: false
             }
           : { engineMode: "auto", batchSize: 600, autoCleanMempool: true, autoResumeMining: false }
       };
@@ -2559,10 +2517,19 @@
       }
     }
 
+    async function clearOldMinedStorage() {
+      for (const k of [STORAGE_KEY, ENC_STORAGE_KEY, ...LEGACY_STORAGE_KEYS]) {
+        try { localStorage.removeItem(k); } catch (_) {}
+      }
+      await writeToIndexedDb("");
+    }
+
     async function loadFromStorage() {
+      await clearOldMinedStorage();
       const genesis = await makeGenesisBlock();
       state.chain = [genesis];
       state.mempool = [];
+      state.walletsVault = {};
       state.hashrate = 0;
       state.peakHashrate = 0;
       state.hashrateCurve = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
@@ -2570,19 +2537,8 @@
       state.uptimeSeconds = 0;
       state.isAutoMining = false;
       state.isBusyMining = false;
-
-      if (state.walletsVault && typeof state.walletsVault === "object") {
-        for (const v of Object.values(state.walletsVault)) {
-          if (v && typeof v === "object") {
-            v.hashrate = 0;
-            v.peakHashrate = 0;
-            v.hashrateCurve = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
-            v.powLogs = [];
-            v.uptimeSeconds = 0;
-            v.isAutoMining = false;
-            v.isBusyMining = false;
-          }
-        }
+      if (state.miningPrefs) {
+        state.miningPrefs.autoResumeMining = false;
       }
 
       try {
@@ -3456,7 +3412,7 @@
 
     async function triggerManualNodeSync() {
       const t = STRINGS[state.lang] || STRINGS.en;
-      const ok = await syncWithRemoteNode();
+      const ok = await syncWithRemoteNode(true);
       const badge = document.getElementById("badgeNodeStatus");
       if (badge) {
         badge.textContent = ok ? t.setNodeConnected : t.setNodeOffline;
@@ -3464,9 +3420,7 @@
           ? "mono text-[9px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30"
           : "mono text-[9px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30";
       }
-      if (!ok) {
-        setSettingsFeedback(t.setNodeOffline, true);
-      }
+      setSettingsFeedback(ok ? t.nodeSyncedManualStart : t.setNodeOffline, !ok);
     }
 
     async function saveMiningPrefsFromSettings() {
@@ -3478,7 +3432,7 @@
         engineMode: selEngine ? selEngine.value : "auto",
         batchSize: selBatch ? Number(selBatch.value) || 600 : 600,
         autoCleanMempool: chkClean ? Boolean(chkClean.checked) : true,
-        autoResumeMining: state.miningPrefs ? Boolean(state.miningPrefs.autoResumeMining) : false
+        autoResumeMining: false
       };
       await saveToStorage();
       setSettingsFeedback(t.setPrefsSaved, false);
@@ -3767,19 +3721,14 @@
       } else {
         ensureWalletVaultEntry(state.wallet);
       }
+      state.isAutoMining = false;
+      state.isBusyMining = false;
       state.onboardingPending = false;
+      await syncWithRemoteNode(false);
       emitMinerHeartbeat();
       renderDashboard();
       renderMiniLogBox();
       openWalletModal("welcome");
-      await syncWithRemoteNode();
-
-      if (state.isAutoMining && state.miningPrefs && state.miningPrefs.autoResumeMining !== false) {
-        closeModal();
-        state.abortFlag = false;
-        pushPowLog("Auto-resuming consensus mining with saved node & ledger...");
-        runAutoMineLoop();
-      }
 
       window.addEventListener("resize", () => {
         if (state.modalMode === "history") {
@@ -3798,7 +3747,7 @@
       }, 1000);
 
       nodeSyncTicker = setInterval(() => {
-        syncWithRemoteNode();
+        syncWithRemoteNode(false);
       }, 8000);
     })();
   </script>
