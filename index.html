@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Bitcent (BCT) Miner • Browser Consensus Node</title>
+  <title>Bit (BIT) Miner • Browser Consensus Node</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700;800&display=swap');
@@ -130,7 +130,7 @@
     <!-- TOP HEADER BAR -->
     <header class="flex items-center justify-between gap-2 shrink-0 z-10">
       <div class="flex items-center gap-2.5 min-w-0">
-        <button id="btnHeaderLogoInfo" type="button" onclick="openAboutCoinModal()" aria-label="About Bitcent (BCT)" title="Bitcent (BCT) Info" class="w-[52px] h-[52px] rounded-full flex items-center justify-center shrink-0 cursor-pointer transition-transform duration-150 hover:scale-105 active:scale-95 focus:outline-none">
+        <button id="btnHeaderLogoInfo" type="button" onclick="openAboutCoinModal()" aria-label="About Bit (BIT)" title="Bit (BIT) Info" class="w-[52px] h-[52px] rounded-full flex items-center justify-center shrink-0 cursor-pointer transition-transform duration-150 hover:scale-105 active:scale-95 focus:outline-none">
           <svg class="w-full h-full" viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
             <defs>
               <radialGradient id="hdrPurpleCoin" cx="38%" cy="30%" r="72%">
@@ -156,8 +156,8 @@
 
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
-            <span id="txtAppTitle" class="text-sm font-extrabold tracking-tight text-white truncate">Bitcent Miner</span>
-            <span class="mono text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-400/15 text-amber-300 border border-amber-400/30">BCT</span>
+            <span id="txtAppTitle" class="text-sm font-extrabold tracking-tight text-white truncate">Bit Miner</span>
+            <span class="mono text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-400/15 text-amber-300 border border-amber-400/30">BIT</span>
           </div>
           <button id="btnHeaderAddr" type="button" onclick="openWalletModal('welcome')" class="mono text-[10px] text-slate-400 hover:text-sky-300 truncate block max-w-[190px] text-left transition">
             bct-not-connected
@@ -190,9 +190,9 @@
           </div>
           <div class="flex items-baseline gap-1.5 mt-0.5">
             <span id="valBalanceBct" class="mono text-lg sm:text-xl font-extrabold text-white tracking-tight truncate">0.00000000</span>
-            <span class="mono text-[11px] font-bold text-amber-300">BCT</span>
+            <span class="mono text-[11px] font-bold text-amber-300">BIT</span>
           </div>
-          <div id="valBalanceCent" class="mono text-[10px] text-slate-400 truncate">≈ 0 Cent</div>
+          <div id="valBalanceCent" class="mono text-[10px] text-slate-400 truncate">≈ 0 Units</div>
         </div>
         <span id="pillTopHashrate" class="mono text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0">
           0 H/s • PoW
@@ -205,7 +205,7 @@
           <circle cx="120" cy="120" r="114" fill="none" stroke="rgba(245, 158, 11, 0.34)" stroke-width="1.5" stroke-dasharray="5 8" />
         </svg>
 
-        <button id="btnBigCoin" type="button" onclick="handleCoinTap()" onpointerdown="handleCoinPointerDown()" onpointerup="handleCoinPointerUp()" onpointerleave="handleCoinPointerUp()" aria-label="Tap Bitcent Coin to Mine" class="coin-btn relative w-[188px] h-[188px] sm:w-[204px] sm:h-[204px] rounded-full flex items-center justify-center focus:outline-none">
+        <button id="btnBigCoin" type="button" onclick="handleCoinTap()" onpointerdown="handleCoinPointerDown()" onpointerup="handleCoinPointerUp()" onpointerleave="handleCoinPointerUp()" aria-label="Tap Bit Coin to Mine" class="coin-btn relative w-[188px] h-[188px] sm:w-[204px] sm:h-[204px] rounded-full flex items-center justify-center focus:outline-none">
           <svg class="w-full h-full" viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
             <defs>
               <radialGradient id="heroPurpleCoin" cx="38%" cy="30%" r="72%">
@@ -272,7 +272,7 @@
           <span id="txtMineOneLabel">Mine 1 Block (Eco)</span>
         </span>
         <span id="pillRewardInfo" class="mono text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-slate-950/25 text-slate-950 shrink-0">
-          +10 BCT / 2100
+          +10 BIT / 2100
         </span>
       </button>
 
@@ -289,7 +289,7 @@
 
         <button id="btnNavSend" type="button" onclick="openSendModal()" class="action-tile rounded-2xl py-2 px-2 flex flex-col items-center justify-center gap-0.5 border-emerald-500/25">
           <span class="text-sm">⚡</span>
-          <span id="txtNavSend" class="text-[11px] font-bold text-emerald-300 truncate">Send BCT</span>
+          <span id="txtNavSend" class="text-[11px] font-bold text-emerald-300 truncate">Send BIT</span>
         </button>
       </div>
     </section>
@@ -319,7 +319,7 @@
               <rect x="130" y="169" width="13" height="24" rx="2.5" />
             </g>
           </svg>
-          <h2 id="modalTitle" class="text-sm font-extrabold text-white">Bitcent Wallet</h2>
+          <h2 id="modalTitle" class="text-sm font-extrabold text-white">Bit Wallet</h2>
         </div>
         <button id="btnCloseModal" type="button" onclick="closeModal()" class="px-2.5 py-1 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">
           ✕
@@ -351,7 +351,7 @@
             </g>
           </svg>
           <p id="txtModalWelcomeDesc" class="text-xs text-slate-300 max-w-[295px]">
-            Create a new 12-word Bitcent wallet or sign in with an existing 12-word passphrase or private key.
+            Create a new 12-word Bit wallet or sign in with an existing 12-word passphrase or private key.
           </p>
           <div id="modalFeedbackLine" class="mono text-[10px] text-rose-400 mt-1 min-h-[14px] max-w-[320px] truncate"></div>
         </div>
@@ -374,7 +374,7 @@
         <div class="space-y-2 my-auto">
           <div class="panel-dark rounded-xl p-2.5 border-amber-400/30">
             <p id="txtWalletDetailsHint" class="text-[11px] leading-relaxed text-slate-300">
-              Keep your 12-Word Passphrase and Private Key strictly private and backed up safely. Share only your Wallet Address (bct-...) to receive BCT.
+              Keep your 12-Word Passphrase and Private Key strictly private and backed up safely. Share only your Wallet Address (bct-...) to receive BIT.
             </p>
           </div>
 
@@ -524,7 +524,7 @@
         </button>
       </div>
 
-      <!-- MODAL VIEW E: SEND BCT -->
+      <!-- MODAL VIEW E: SEND BIT -->
       <div id="modalViewSend" class="hidden flex-1 flex flex-col justify-between py-2 gap-2">
         <div class="space-y-2.5 my-auto">
           <div>
@@ -537,14 +537,14 @@
           <div class="grid grid-cols-2 gap-2">
             <div>
               <label id="lblSendAmount" for="inpSendAmount" class="block text-[11px] font-semibold text-slate-300 mb-1">
-                Amount (BCT)
+                Amount (BIT)
               </label>
               <input id="inpSendAmount" type="text" inputmode="decimal" placeholder="0.00000001" class="w-full rounded-xl bg-slate-950/90 border border-slate-700 focus:border-amber-400 focus:outline-none px-3 py-2 mono text-xs text-white" />
             </div>
 
             <div>
               <label id="lblSendFee" for="inpSendFeeCent" class="block text-[11px] font-semibold text-amber-300 mb-1">
-                Gas (Auto • 1–210 Cent)
+                Gas (Auto • 1–210 Units)
               </label>
               <input id="inpSendFeeCent" type="number" min="1" max="210" step="1" value="1" class="w-full rounded-xl bg-slate-950/90 border border-slate-700 focus:border-amber-400 focus:outline-none px-3 py-2 mono text-xs text-amber-300 font-bold" />
             </div>
@@ -552,7 +552,7 @@
 
           <div class="panel-dark rounded-xl px-3 py-2 flex items-center justify-between text-[11px] mono">
             <span id="lblAvailableToSend" class="text-slate-400">Available:</span>
-            <span id="valAvailableToSend" class="text-emerald-300 font-bold">0.00000000 BCT</span>
+            <span id="valAvailableToSend" class="text-emerald-300 font-bold">0.00000000 BIT</span>
           </div>
         </div>
 
@@ -561,29 +561,29 @@
         </button>
       </div>
 
-      <!-- MODAL VIEW F: ABOUT BITCENT (BCT) COIN SPECIFICATIONS -->
+      <!-- MODAL VIEW F: ABOUT BIT (BIT) COIN SPECIFICATIONS -->
       <div id="modalViewAbout" class="hidden flex-1 flex flex-col justify-between py-2 gap-2 overflow-y-auto">
         <div class="space-y-2 my-auto">
           <div class="panel-dark rounded-2xl p-3 border-violet-400/35">
             <div class="flex items-center justify-between mb-1">
-              <span id="lblAboutOverview" class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300">About Bitcent (BCT)</span>
+              <span id="lblAboutOverview" class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300">About Bit (BIT)</span>
               <span class="mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-200 border border-violet-400/30">dSHA256 • Diff 21</span>
             </div>
             <p id="txtAboutDesc" class="text-xs leading-relaxed text-slate-300">
-              Bitcent (BCT) is a lightweight, deterministic Proof-of-Work (dSHA256) peer-to-peer digital coin engineered for instant browser consensus, capped scarcity, and ultra-low Cent micro-fees.
+              Bit (BIT) is a lightweight, deterministic Proof-of-Work (dSHA256) peer-to-peer digital coin engineered for instant browser consensus, capped scarcity, and ultra-low micro-fees.
             </p>
           </div>
 
           <div class="grid grid-cols-2 gap-2">
             <div class="panel-dark rounded-xl p-2.5">
               <div id="lblAboutMaxSupply" class="text-[10px] text-slate-400">Max Supply</div>
-              <div id="valAboutMaxSupply" class="mono text-xs font-extrabold text-white mt-0.5">2,100,000 BCT</div>
-              <div id="valAboutMaxSupplyCent" class="mono text-[9px] text-slate-400">210,000,000,000,000 Cent</div>
+              <div id="valAboutMaxSupply" class="mono text-xs font-extrabold text-white mt-0.5">2,100,000 BIT</div>
+              <div id="valAboutMaxSupplyCent" class="mono text-[9px] text-slate-400">210,000,000,000,000 Units</div>
             </div>
 
             <div class="panel-dark rounded-xl p-2.5">
               <div id="lblAboutBlockReward" class="text-[10px] text-slate-400">Block Reward</div>
-              <div class="mono text-xs font-extrabold text-emerald-300 mt-0.5">10.00000000 BCT</div>
+              <div class="mono text-xs font-extrabold text-emerald-300 mt-0.5">10.00000000 BIT</div>
               <div id="txtAboutRewardSub" class="mono text-[9px] text-slate-400">Initial PoW subsidy</div>
             </div>
 
@@ -595,8 +595,8 @@
 
             <div class="panel-dark rounded-xl p-2.5">
               <div id="lblAboutGasFee" class="text-[10px] text-slate-400">Network Gas Fee</div>
-              <div id="valAboutGasFee" class="mono text-xs font-extrabold text-sky-300 mt-0.5">Auto (1–210 Cent)</div>
-              <div class="mono text-[9px] text-slate-400">1 BCT = 100,000,000 Cent</div>
+              <div id="valAboutGasFee" class="mono text-xs font-extrabold text-sky-300 mt-0.5">Auto (1–210 Units)</div>
+              <div class="mono text-[9px] text-slate-400">1 BIT = 100,000,000 Units</div>
             </div>
           </div>
         </div>
@@ -774,12 +774,12 @@
       "zenith", "zephyr", "zero", "zone", "alpha", "beta",
       "gamma", "sigma", "prime", "core", "node", "chain",
       "block", "hash", "ledger", "vault", "seed", "key",
-      "lock", "proof", "work", "mint", "cent", "bit"
+      "lock", "proof", "work", "mint", "unit", "bit"
     ];
 
     const STRINGS = {
       en: {
-        appTitle: "Bitcent Miner",
+        appTitle: "Bit Miner",
         validationActive: "Consensus & Validation Active",
         readyTag: "PoW",
         miningTag: "Mining",
@@ -791,25 +791,25 @@
         stopBtn: "Stop Mining",
         navWallet: "Wallet / 12w",
         navHistory: "History",
-        navSend: "Send BCT",
-        modalWalletTitle: "Bitcent Wallet • 12 Words",
+        navSend: "Send BIT",
+        modalWalletTitle: "Bit Wallet • 12 Words",
         modalHistoryTitle: "History, Curve & PoW Log",
-        modalSendTitle: "Send Bitcent (BCT)",
-        modalAboutTitle: "Bitcent (BCT) Coin Specs",
-        aboutOverview: "About Bitcent (BCT)",
-        aboutDesc: "Bitcent (BCT) is a real deterministic Proof-of-Work (dSHA256) ledger with cryptographic transaction signatures, capped supply, and strict chain validation.",
+        modalSendTitle: "Send Bit (BIT)",
+        modalAboutTitle: "Bit (BIT) Coin Specs",
+        aboutOverview: "About Bit (BIT)",
+        aboutDesc: "Bit (BIT) is a real deterministic Proof-of-Work (dSHA256) ledger with cryptographic transaction signatures, capped supply, and strict chain validation.",
         aboutMaxSupply: "Max Supply",
-        aboutMaxSupplyVal: "2,100,000 BCT",
-        aboutMaxSupplyCent: "210,000,000,000,000 Cent",
+        aboutMaxSupplyVal: "2,100,000 BIT",
+        aboutMaxSupplyCent: "210,000,000,000,000 Units",
         aboutBlockReward: "Block Reward",
         aboutRewardSub: "Initial PoW subsidy",
         aboutHalving: "Halving Schedule",
         aboutHalvingVal: "Every 2,100 Blocks",
         aboutHalvingSub: "Reward cuts by 50%",
         aboutGasFee: "Network Gas Fee",
-        aboutGasFeeVal: "Auto (1–210 Cent)",
+        aboutGasFeeVal: "Auto (1–210 Units)",
         aboutCloseBtn: "Got It",
-        welcomeDesc: "Create a new 12-word Bitcent wallet or sign in with an existing 12-word passphrase or private key.",
+        welcomeDesc: "Create a new 12-word Bit wallet or sign in with an existing 12-word passphrase or private key.",
         currentAddr: "Active Address",
         copy: "Copy",
         copied: "Copied",
@@ -832,12 +832,12 @@
         histHeight: "Chain Height",
         closeBtn: "Close",
         sendRecipientLbl: "Recipient Address (bct-...)",
-        sendAmountLbl: "Amount (BCT)",
-        sendFeeLbl: "Gas (Auto • 1–210 Cent)",
+        sendAmountLbl: "Amount (BIT)",
+        sendFeeLbl: "Gas (Auto • 1–210 Units)",
         availableLbl: "Available:",
         submitSendBtn: "Broadcast & Mine Tx",
         walletDetailsTitle: "Wallet Credentials & Keys",
-        walletDetailsHint: "Keep your 12-Word Passphrase and Private Key strictly private and backed up safely. Share only your Wallet Address (bct-...) to receive BCT.",
+        walletDetailsHint: "Keep your 12-Word Passphrase and Private Key strictly private and backed up safely. Share only your Wallet Address (bct-...) to receive BIT.",
         detailPhraseLbl: "12-Word Passphrase",
         detailPrivKeyLbl: "Private Key (Hex)",
         detailAddressLbl: "Wallet Address",
@@ -850,11 +850,11 @@
         backupImported: "JSON backup imported.",
         errBackupFile: "Invalid JSON backup file.",
         errRecipient: "Invalid bct-... address or checksum.",
-        errAmount: "Enter a valid amount ≥ 0.00000001 BCT.",
-        errFee: "Gas fee must be an integer between 1 and 210 Cent.",
+        errAmount: "Enter a valid amount ≥ 0.00000001 BIT.",
+        errFee: "Gas fee must be an integer between 1 and 210 Units.",
         errBalance: "Insufficient balance for amount + gas fee.",
-        blockFound: "Valid Block #%d mined! Reward: +%s BCT",
-        txConfirmed: "Tx mined in Block #%d! Auto Fee: %s Cent",
+        blockFound: "Valid Block #%d mined! Reward: +%s BIT",
+        txConfirmed: "Tx mined in Block #%d! Auto Fee: %s Units",
         miningStopped: "Mining stopped immediately.",
         modalSettingsTitle: "Node & Mining Settings",
         setNodeUrlLbl: "Consensus Node URL",
@@ -879,7 +879,7 @@
         setAuditOk: "Ledger & chain verified OK (%d blocks)."
       },
       id: {
-        appTitle: "Bitcent Miner",
+        appTitle: "Bit Miner",
         validationActive: "Validasi Konsensus Aktif",
         readyTag: "PoW",
         miningTag: "Menambang",
@@ -891,25 +891,25 @@
         stopBtn: "Stop Mining",
         navWallet: "Dompet / 12w",
         navHistory: "Riwayat",
-        navSend: "Kirim BCT",
-        modalWalletTitle: "Dompet Bitcent • 12 Kata / Key",
+        navSend: "Kirim BIT",
+        modalWalletTitle: "Dompet Bit • 12 Kata / Key",
         modalHistoryTitle: "Riwayat, Kurva & Log PoW",
-        modalSendTitle: "Kirim Bitcent (BCT)",
-        modalAboutTitle: "Tentang Koin Bitcent (BCT)",
-        aboutOverview: "Deskripsi Singkat Bitcent",
-        aboutDesc: "Bitcent (BCT) adalah ledger Proof-of-Work (dSHA256) asli dengan tanda tangan kriptografi transaksi, batas suplai ketat, dan validasi rantai blok penuh.",
+        modalSendTitle: "Kirim Bit (BIT)",
+        modalAboutTitle: "Tentang Koin Bit (BIT)",
+        aboutOverview: "Deskripsi Singkat Bit",
+        aboutDesc: "Bit (BIT) adalah ledger Proof-of-Work (dSHA256) asli dengan tanda tangan kriptografi transaksi, batas suplai ketat, dan validasi rantai blok penuh.",
         aboutMaxSupply: "Max Suplai",
-        aboutMaxSupplyVal: "2.100.000 BCT",
-        aboutMaxSupplyCent: "210.000.000.000.000 Cent",
+        aboutMaxSupplyVal: "2.100.000 BIT",
+        aboutMaxSupplyCent: "210.000.000.000.000 Unit",
         aboutBlockReward: "Block Reward",
         aboutRewardSub: "Subsidi awal per blok",
         aboutHalving: "Jadwal Halving",
         aboutHalvingVal: "Setiap 2.100 Blok",
         aboutHalvingSub: "Reward berkurang 50%",
         aboutGasFee: "Gas Fee Transaksi",
-        aboutGasFeeVal: "Otomatis (1–210 Cent)",
+        aboutGasFeeVal: "Otomatis (1–210 Unit)",
         aboutCloseBtn: "Mengerti",
-        welcomeDesc: "Buat dompet Bitcent 12 kata baru atau masuk dengan passphrase 12 kata atau private key.",
+        welcomeDesc: "Buat dompet Bit 12 kata baru atau masuk dengan passphrase 12 kata atau private key.",
         currentAddr: "Alamat Aktif",
         copy: "Salin",
         copied: "Tersalin",
@@ -932,12 +932,12 @@
         histHeight: "Tinggi Blok",
         closeBtn: "Tutup",
         sendRecipientLbl: "Alamat Tujuan (bct-...)",
-        sendAmountLbl: "Jumlah (BCT)",
-        sendFeeLbl: "Gas (Otomatis • 1–210 Cent)",
+        sendAmountLbl: "Jumlah (BIT)",
+        sendFeeLbl: "Gas (Otomatis • 1–210 Unit)",
         availableLbl: "Tersedia:",
         submitSendBtn: "Kirim & Tambang Tx",
         walletDetailsTitle: "Detail Dompet & Kunci Akses",
-        walletDetailsHint: "Simpan Frasa 12 Kata dan Private Key Anda dengan aman serta jangan bagikan ke siapa pun. Bagikan hanya Wallet Address (bct-...) untuk menerima BCT.",
+        walletDetailsHint: "Simpan Frasa 12 Kata dan Private Key Anda dengan aman serta jangan bagikan ke siapa pun. Bagikan hanya Wallet Address (bct-...) untuk menerima BIT.",
         detailPhraseLbl: "Frasa 12 Kata (Passphrase)",
         detailPrivKeyLbl: "Private Key (Hex)",
         detailAddressLbl: "Wallet Address (Alamat Dompet)",
@@ -950,11 +950,11 @@
         backupImported: "Cadangan JSON berhasil diimpor.",
         errBackupFile: "File cadangan JSON tidak valid.",
         errRecipient: "Alamat bct-... atau checksum tidak valid.",
-        errAmount: "Masukkan jumlah valid ≥ 0.00000001 BCT.",
-        errFee: "Gas fee harus bilangan bulat 1 sampai 210 Cent.",
+        errAmount: "Masukkan jumlah valid ≥ 0,00000001 BIT.",
+        errFee: "Gas fee harus bilangan bulat 1 sampai 210 Unit.",
         errBalance: "Saldo tidak cukup untuk jumlah + gas fee.",
-        blockFound: "Blok Valid #%d ditambang! Reward: +%s BCT",
-        txConfirmed: "Tx masuk Blok #%d! Fee Otomatis: %s Cent",
+        blockFound: "Blok Valid #%d ditambang! Reward: +%s BIT",
+        txConfirmed: "Tx masuk Blok #%d! Fee Otomatis: %s Unit",
         miningStopped: "Penambangan dihentikan seketika.",
         modalSettingsTitle: "Pengaturan Node & Mining",
         setNodeUrlLbl: "URL Node Konsensus",
@@ -1533,7 +1533,7 @@
           feeInput.value = autoFee.toString();
         }
       }
-      setTextSafe("valAboutGasFee", `Auto (${autoFee.toString()} Cent)`);
+      setTextSafe("valAboutGasFee", `Auto (${autoFee.toString()} Units)`);
       return autoFee;
     }
 
@@ -1809,7 +1809,7 @@
         const wasOffline = !remoteNodeStats.connected;
         remoteNodeStats.connected = true;
         if (wasOffline) {
-          pushPowLog(`Connected to Bitcent Node (${baseUrl})`);
+          pushPowLog(`Connected to Bit Node (${baseUrl})`);
         }
         if (typeof data.activeMiners === "number") {
           remoteNodeStats.activeMiners = Math.max(1, data.activeMiners);
@@ -2657,7 +2657,7 @@
       try {
         syncActiveWalletTelemetry(false);
         const backupObj = {
-          protocol: "Bitcent-210k",
+          protocol: "Bit-210k",
           exportedAt: new Date().toISOString(),
           lang: state.lang,
           nodeUrl: getActiveNodeUrl(),
@@ -2678,7 +2678,7 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `bitcent_backup_${Date.now()}.json`;
+        a.download = `bit_backup_${Date.now()}.json`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
@@ -2796,7 +2796,7 @@
 
       const balCents = getBalanceCents(activeAddr);
       setTextSafe("valBalanceBct", formatCents(balCents));
-      setTextSafe("valBalanceCent", `≈ ${balCents.toLocaleString()} Cent`);
+      setTextSafe("valBalanceCent", `≈ ${balCents.toLocaleString()} Units`);
 
       const hrRounded = Math.round(state.hashrate).toLocaleString();
       const activeMining = state.isAutoMining || state.isBusyMining;
@@ -2813,7 +2813,7 @@
       const mintedCents = getTotalMintedCents();
       const nextRewardCents = calculateBlockRewardCents(state.chain.length, mintedCents);
       const nextRewardBctClean = (Number(nextRewardCents) / 100_000_000).toString();
-      setTextSafe("pillRewardInfo", `+${nextRewardBctClean} BCT / 2100`);
+      setTextSafe("pillRewardInfo", `+${nextRewardBctClean} BIT / 2100`);
 
       const dot = document.getElementById("dotCoinStatus");
       const cap = document.getElementById("txtCoinCaption");
@@ -3330,7 +3330,7 @@
       const minted = getTotalMintedCents();
       const height = Math.max(0, state.chain.length - 1);
       const halvingIdx = Math.floor(height / 2100);
-      document.getElementById("valHistMinted").textContent = `${formatCents(minted)} BCT`;
+      document.getElementById("valHistMinted").textContent = `${formatCents(minted)} BIT`;
       document.getElementById("valHistHeight").textContent = `#${height}`;
       document.getElementById("valHistHalving").textContent = `Halving #${halvingIdx} (/2100)`;
 
@@ -3388,7 +3388,7 @@
       syncAutoGasAcrossWindows(false);
 
       const avail = getBalanceCents(state.wallet.address);
-      document.getElementById("valAvailableToSend").textContent = `${formatCents(avail)} BCT`;
+      document.getElementById("valAvailableToSend").textContent = `${formatCents(avail)} BIT`;
     }
 
     function openAboutCoinModal() {
