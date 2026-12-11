@@ -710,7 +710,7 @@
 
   <script>
     const KNOWN_NODE_CANDIDATES_KEY = "bitcent_known_node_urls";
-    const RESET_GUARD_KEY = "bitcent_reset_genesis_2026_12_v1";
+    const RESET_GUARD_KEY = "bitcent_reset_genesis_2026_12_v2";
     const DEFAULT_CANDIDATE_NODES = [
       "http://127.0.0.1:3000",
       "http://localhost:3000"
@@ -868,7 +868,7 @@
         blockFound: "Valid Block #%d mined! Reward: +%s BIT",
         txConfirmed: "Tx mined in Block #%d! Auto Fee: %s BIT",
         miningStopped: "Mining stopped immediately.",
-        nodeSyncedManualStart: "Node synced! Blocks & balance preserved.",
+        nodeSyncedManualStart: "Consensus node switched! Blocks & balance preserved.",
         modalSettingsTitle: "Node & Mining Settings",
         setNodeUrlLbl: "Consensus Node URL",
         setSaveBtn: "Save",
@@ -887,7 +887,7 @@
         setVerifyChainBtn: "Verify Chain & Ledger",
         setNodeConnected: "Connected",
         setNodeOffline: "Offline / Local",
-        setNodeSaved: "Node URL saved. Blocks & balance preserved.",
+        setNodeSaved: "Consensus node updated. Blocks & balance preserved.",
         setMempoolCleared: "Pending mempool cleared.",
         setPrefsSaved: "Mining preferences saved.",
         setAuditOk: "Ledger & chain verified OK (%d blocks)."
@@ -970,7 +970,7 @@
         blockFound: "Blok Valid #%d ditambang! Reward: +%s BIT",
         txConfirmed: "Tx masuk Blok #%d! Fee Otomatis: %s BIT",
         miningStopped: "Penambangan dihentikan seketika.",
-        nodeSyncedManualStart: "Node tersinkronisasi! Blok & saldo tetap aman.",
+        nodeSyncedManualStart: "Node konsensus berganti! Saldo & blok tetap.",
         modalSettingsTitle: "Pengaturan Node & Mining",
         setNodeUrlLbl: "URL Node Konsensus",
         setSaveBtn: "Simpan",
@@ -989,7 +989,7 @@
         setVerifyChainBtn: "Verifikasi Rantai & Saldo",
         setNodeConnected: "Terhubung",
         setNodeOffline: "Offline / Lokal",
-        setNodeSaved: "URL Node tersimpan. Blok & saldo tidak direset.",
+        setNodeSaved: "Node konsensus diperbarui. Saldo & blok tetap.",
         setMempoolCleared: "Antrean mempool dibersihkan.",
         setPrefsSaved: "Konfigurasi mining disimpan.",
         setAuditOk: "Rantai & saldo valid (%d blok)."
@@ -1867,7 +1867,7 @@
     async function discoverActiveNodeUrl() {
       const t = STRINGS[state.lang] || STRINGS.en;
       const candidates = getCandidateNodeUrls();
-      setSettingsFeedback("Scanning node endpoints...", false);
+      setSettingsFeedback("Scanning consensus nodes...", false);
 
       for (const candidate of candidates) {
         const data = await fetchNodeChainData(candidate);
@@ -1885,7 +1885,7 @@
       return null;
     }
 
-    // Ganti node tanpa menghapus blok & saldo lokal yang sudah ditambang
+    // Ganti URL node konsensus tanpa menghapus blok & saldo lokal yang ada
     async function setBitcentNodeUrl(newUrl, shouldReload = false) {
       const clean = String(newUrl || "").trim().replace(/\/+$/, "");
       if (!/^https?:\/\//i.test(clean)) return false;
@@ -1913,8 +1913,11 @@
           remoteNodeStats.connected = false;
           return false;
         }
+        const prevNodeUrl = state.nodeUrl;
         const wasOffline = !remoteNodeStats.connected;
         remoteNodeStats.connected = true;
+        state.nodeUrl = baseUrl;
+        try { localStorage.setItem("bitcent_node_url", baseUrl); } catch (_) {}
         rememberCandidateNodeUrl(baseUrl);
 
         if (!state.isBusyMining) {
@@ -1928,23 +1931,24 @@
           remoteNodeStats.nextDifficulty = data.nextDifficulty;
         }
 
-        // Pertahankan rantai lokal & saldo; hanya terima rantai remote jika lebih panjang & valid
+        // Jika node baru masih di awal (genesis / kosong), kirim blok & saldo lokal ke node baru
         const remoteChain = Array.isArray(data.chain)
           ? data.chain
           : (Array.isArray(data.blocks) ? data.blocks : null);
 
         if (remoteChain && remoteChain.length > 0) {
           const remoteCheck = await verifyChainIntegrityStrict(remoteChain);
-          if (remoteCheck.valid) {
-            if (remoteChain.length > state.chain.length) {
-              state.chain = remoteChain;
-              await saveToStorage();
-              broadcastSyncMessage("chain_synced", { chain: state.chain });
-            } else if (state.chain.length > remoteChain.length) {
-              for (let i = remoteChain.length; i < state.chain.length; i++) {
-                pushBlockToRemoteNode(state.chain[i]).catch(() => {});
-              }
+          if (remoteCheck.valid && remoteChain.length > state.chain.length) {
+            state.chain = remoteChain;
+            broadcastSyncMessage("chain_synced", { chain: state.chain });
+          } else if (state.chain.length > remoteChain.length) {
+            for (let i = remoteChain.length; i < state.chain.length; i++) {
+              pushBlockToRemoteNode(state.chain[i]).catch(() => {});
             }
+          }
+        } else if (state.chain.length > 1) {
+          for (let i = 1; i < state.chain.length; i++) {
+            pushBlockToRemoteNode(state.chain[i]).catch(() => {});
           }
         }
 
@@ -1961,9 +1965,10 @@
         pruneMempoolAgainstChain();
         await saveToStorage();
 
+        const nodeSwitched = prevNodeUrl !== baseUrl;
         const warnMsg = STRINGS[state.lang].nodeSyncedManualStart;
-        if (wasOffline || notifyManualStartWarning) {
-          pushPowLog(`Connected to Bit Node (${baseUrl})`);
+        if (wasOffline || notifyManualStartWarning || nodeSwitched) {
+          pushPowLog(`Consensus node set to ${baseUrl}`);
           pushPowLog(warnMsg);
           setToast(warnMsg, false);
         }
@@ -2652,6 +2657,7 @@
       if (didPurge) {
         state.chain = [genesis];
         state.mempool = [];
+        state.wallet = null;
         state.walletsVault = {};
         state.hashrate = 0;
         state.peakHashrate = 0;
