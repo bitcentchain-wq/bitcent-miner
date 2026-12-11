@@ -238,7 +238,7 @@
       <div id="statusToast" class="mt-1 mono text-[10px] text-emerald-300 text-center truncate max-w-full min-h-[14px]"></div>
 
       <div id="liveMiniLogBox" class="mt-1 w-full rounded-xl bg-slate-950/90 border border-slate-800/90 px-2.5 py-1.5 mono text-[9.5px] leading-snug text-emerald-300 max-h-[54px] overflow-y-auto space-y-0.5">
-        <div class="text-slate-400">[READY] Connect to Node URL first, then tap coin or Mine 1 Block...</div>
+        <div class="text-slate-400">[READY] Tap coin or Mine 1 Block to start dSHA256 PoW...</div>
       </div>
     </section>
 
@@ -629,6 +629,9 @@
               <button id="btnSyncNodeNow" type="button" onclick="triggerManualNodeSync()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold text-emerald-300">
                 Sync Node Now
               </button>
+              <button id="btnScanNodeUrl" type="button" onclick="discoverActiveNodeUrl()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold text-sky-300">
+                Auto Scan
+              </button>
               <button id="btnResetLocalNode" type="button" onclick="resetNodeToLocalhost()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold text-slate-300">
                 Default Local
               </button>
@@ -706,17 +709,24 @@
   </div>
 
   <script>
+    const KNOWN_NODE_CANDIDATES_KEY = "bitcent_known_node_urls";
+    const DEFAULT_CANDIDATE_NODES = [
+      "http://127.0.0.1:3000",
+      "http://localhost:3000"
+    ];
+
     const INITIAL_NODE_API_URL = (() => {
       try {
         const params = new URLSearchParams(window.location.search || "");
         const qNode = params.get("node");
         if (qNode && /^https?:\/\//i.test(qNode.trim())) {
-          localStorage.setItem("bitcent_node_url", qNode.trim());
-          return qNode.trim();
+          const clean = qNode.trim().replace(/\/+$/, "");
+          localStorage.setItem("bitcent_node_url", clean);
+          return clean;
         }
         const savedNode = localStorage.getItem("bitcent_node_url");
         if (savedNode && /^https?:\/\//i.test(savedNode.trim())) {
-          return savedNode.trim();
+          return savedNode.trim().replace(/\/+$/, "");
         }
       } catch (_) {}
       if (typeof window !== "undefined" && window.location && /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/i.test(window.location.origin)) {
@@ -857,12 +867,12 @@
         blockFound: "Valid Block #%d mined! Reward: +%s BIT",
         txConfirmed: "Tx mined in Block #%d! Auto Fee: %s BIT",
         miningStopped: "Mining stopped immediately.",
-        nodeRequiredToMine: "Offline: Connect to a valid Node URL first before mining.",
-        nodeSyncedManualStart: "Node synced! Mining ready — does NOT auto-start. Tap coin or Mine to start.",
+        nodeSyncedManualStart: "Node synced! Blocks & balance preserved.",
         modalSettingsTitle: "Node & Mining Settings",
         setNodeUrlLbl: "Consensus Node URL",
         setSaveBtn: "Save",
         setSyncNowBtn: "Sync Node Now",
+        setScanBtn: "Auto Scan",
         setDefaultLocalBtn: "Default Local",
         setMiningTitleLbl: "Mining Engine Configuration",
         setEngineModeLbl: "PoW Engine",
@@ -876,7 +886,7 @@
         setVerifyChainBtn: "Verify Chain & Ledger",
         setNodeConnected: "Connected",
         setNodeOffline: "Offline / Local",
-        setNodeSaved: "Node URL saved. Mining will NOT auto-start until tapped.",
+        setNodeSaved: "Node URL saved. Blocks & balance preserved.",
         setMempoolCleared: "Pending mempool cleared.",
         setPrefsSaved: "Mining preferences saved.",
         setAuditOk: "Ledger & chain verified OK (%d blocks)."
@@ -959,12 +969,12 @@
         blockFound: "Blok Valid #%d ditambang! Reward: +%s BIT",
         txConfirmed: "Tx masuk Blok #%d! Fee Otomatis: %s BIT",
         miningStopped: "Penambangan dihentikan seketika.",
-        nodeRequiredToMine: "Offline: Harus terkoneksi ke Node URL aktif sebelum menambang.",
-        nodeSyncedManualStart: "Peringatan: Node tersinkronisasi! Penambangan TIDAK otomatis berjalan—ketuk koin atau Tambang untuk mulai.",
+        nodeSyncedManualStart: "Node tersinkronisasi! Blok & saldo tetap aman.",
         modalSettingsTitle: "Pengaturan Node & Mining",
         setNodeUrlLbl: "URL Node Konsensus",
         setSaveBtn: "Simpan",
         setSyncNowBtn: "Sinkronkan Node",
+        setScanBtn: "Auto Scan",
         setDefaultLocalBtn: "Default Lokal",
         setMiningTitleLbl: "Konfigurasi Mesin Mining",
         setEngineModeLbl: "Mesin PoW",
@@ -977,8 +987,8 @@
         setOpenWalletBtn: "Buat / Ganti Dompet",
         setVerifyChainBtn: "Verifikasi Rantai & Saldo",
         setNodeConnected: "Terhubung",
-        setNodeOffline: "Offline / Terputus",
-        setNodeSaved: "URL Node tersimpan. Penambangan tidak otomatis jalan sebelum diketuk.",
+        setNodeOffline: "Offline / Lokal",
+        setNodeSaved: "URL Node tersimpan. Blok & saldo tidak direset.",
         setMempoolCleared: "Antrean mempool dibersihkan.",
         setPrefsSaved: "Konfigurasi mining disimpan.",
         setAuditOk: "Rantai & saldo valid (%d blok)."
@@ -1139,6 +1149,30 @@
           req.onsuccess = () => resolve(req.result || null);
           req.onerror = () => resolve(null);
         } catch (_) {
+          resolve(null);
+        }
+      });
+    }
+
+    async function readFromIndexedDb() {
+      const db = await openBitcentIndexedDb();
+      if (!db) return null;
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(IDB_STORE_NAME, "readonly");
+          const store = tx.objectStore(IDB_STORE_NAME);
+          const req = store.get(IDB_RECORD_KEY);
+          req.onsuccess = () => {
+            const val = req.result;
+            db.close();
+            resolve(typeof val === "string" && val.length > 0 ? val : null);
+          };
+          req.onerror = () => {
+            db.close();
+            resolve(null);
+          };
+        } catch (_) {
+          try { db.close(); } catch (__) {}
           resolve(null);
         }
       });
@@ -1762,23 +1796,45 @@
       return getActiveNodeUrl();
     }
 
-    async function setBitcentNodeUrl(newUrl, shouldReload = false) {
-      const clean = String(newUrl || "").trim().replace(/\/+$/, "");
-      if (!/^https?:\/\//i.test(clean)) return false;
-      state.nodeUrl = clean;
+    function rememberCandidateNodeUrl(urlStr) {
+      const clean = String(urlStr || "").trim().replace(/\/+$/, "");
+      if (!/^https?:\/\//i.test(clean)) return;
       try {
-        localStorage.setItem("bitcent_node_url", clean);
+        const raw = localStorage.getItem(KNOWN_NODE_CANDIDATES_KEY);
+        const list = raw ? JSON.parse(raw) : [];
+        const merged = [clean].concat(Array.isArray(list) ? list : []).filter((u, idx, arr) =>
+          typeof u === "string" && /^https?:\/\//i.test(u) && arr.indexOf(u) === idx
+        ).slice(0, 12);
+        localStorage.setItem(KNOWN_NODE_CANDIDATES_KEY, JSON.stringify(merged));
       } catch (_) {}
-      await saveToStorage();
-      if (shouldReload) {
-        try {
-          window.location.reload();
-        } catch (_) {}
-      }
-      return true;
     }
 
-    async function fetchWithTimeout(url, options = {}, timeoutMs = 3500) {
+    function getCandidateNodeUrls() {
+      const out = [];
+      const pushUrl = (u) => {
+        const clean = String(u || "").trim().replace(/\/+$/, "");
+        if (/^https?:\/\//i.test(clean) && !out.includes(clean)) {
+          out.push(clean);
+        }
+      };
+      pushUrl(getNormalizedNodeUrl());
+      try {
+        if (window.location && /^https?:\/\//i.test(window.location.origin)) {
+          pushUrl(window.location.origin);
+        }
+      } catch (_) {}
+      try {
+        const raw = localStorage.getItem(KNOWN_NODE_CANDIDATES_KEY);
+        const savedList = raw ? JSON.parse(raw) : [];
+        if (Array.isArray(savedList)) {
+          savedList.forEach(pushUrl);
+        }
+      } catch (_) {}
+      DEFAULT_CANDIDATE_NODES.forEach(pushUrl);
+      return out;
+    }
+
+    async function fetchWithTimeout(url, options = {}, timeoutMs = 2400) {
       const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
       const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
       try {
@@ -1793,9 +1849,9 @@
 
     async function fetchNodeChainData(baseUrl) {
       if (!baseUrl || !/^https?:\/\//i.test(baseUrl)) return null;
-      let res = await fetchWithTimeout(`${baseUrl}/api/chain`, { cache: "no-store" }, 3500);
+      let res = await fetchWithTimeout(`${baseUrl}/api/chain`, { cache: "no-store" }, 2400);
       if (!res || res.status === 404) {
-        res = await fetchWithTimeout(`${baseUrl}/chain`, { cache: "no-store" }, 3500);
+        res = await fetchWithTimeout(`${baseUrl}/chain`, { cache: "no-store" }, 2400);
       }
       if (!res || !res.ok) return null;
       try {
@@ -1805,63 +1861,58 @@
       }
     }
 
-    async function checkNodeConnection() {
-      const baseUrl = getNormalizedNodeUrl();
-      if (!baseUrl) {
-        remoteNodeStats.connected = false;
-        return false;
-      }
-      const data = await fetchNodeChainData(baseUrl);
-      const ok = Boolean(data && typeof data === "object");
-      remoteNodeStats.connected = ok;
-      if (ok) {
-        if (typeof data.activeMiners === "number") {
-          remoteNodeStats.activeMiners = Math.max(1, data.activeMiners);
+    async function discoverActiveNodeUrl() {
+      const t = STRINGS[state.lang] || STRINGS.en;
+      const candidates = getCandidateNodeUrls();
+      setSettingsFeedback("Scanning node endpoints...", false);
+
+      for (const candidate of candidates) {
+        const data = await fetchNodeChainData(candidate);
+        if (data && typeof data === "object") {
+          rememberCandidateNodeUrl(candidate);
+          await setBitcentNodeUrl(candidate, false);
+          const inp = document.getElementById("inpSetNodeUrl");
+          if (inp) inp.value = candidate;
+          await triggerManualNodeSync();
+          return candidate;
         }
-        if (typeof data.nextDifficulty === "number") {
-          remoteNodeStats.nextDifficulty = data.nextDifficulty;
-        }
-      } else if (state.isAutoMining || state.isBusyMining) {
-        stopContinuousMining(false);
       }
-      return ok;
+
+      setSettingsFeedback(t.setNodeOffline, true);
+      return null;
     }
 
-    async function ensureNodeConnected() {
-      const ok = await checkNodeConnection();
-      if (!ok) {
-        const msg = STRINGS[state.lang].nodeRequiredToMine;
-        setToast(msg, true);
-        pushPowLog(msg);
-        renderDashboard();
-        return false;
+    // Pertahankan blok & saldo lokal/tersimpan; hanya ambil rantai jika node punya rantai lebih panjang & valid
+    async function setBitcentNodeUrl(newUrl, shouldReload = false) {
+      const clean = String(newUrl || "").trim().replace(/\/+$/, "");
+      if (!/^https?:\/\//i.test(clean)) return false;
+      state.nodeUrl = clean;
+      rememberCandidateNodeUrl(clean);
+      try {
+        localStorage.setItem("bitcent_node_url", clean);
+      } catch (_) {}
+      await saveToStorage();
+      if (shouldReload) {
+        try {
+          window.location.reload();
+        } catch (_) {}
       }
       return true;
     }
 
     async function syncWithRemoteNode(notifyManualStartWarning = false) {
       const baseUrl = getNormalizedNodeUrl();
-      if (!baseUrl) {
-        remoteNodeStats.connected = false;
-        return false;
-      }
+      if (!baseUrl) return false;
       try {
         const data = await fetchNodeChainData(baseUrl);
         if (!data) {
-          const wasConnected = remoteNodeStats.connected;
           remoteNodeStats.connected = false;
-          if (state.isAutoMining || state.isBusyMining) {
-            stopContinuousMining(false);
-          }
-          if (wasConnected || notifyManualStartWarning) {
-            renderDashboard();
-          }
           return false;
         }
         const wasOffline = !remoteNodeStats.connected;
         remoteNodeStats.connected = true;
+        rememberCandidateNodeUrl(baseUrl);
 
-        // Pastikan penambangan tidak berjalan otomatis setelah koneksi/sinkronisasi node
         if (!state.isBusyMining) {
           state.isAutoMining = false;
         }
@@ -1871,6 +1922,26 @@
         }
         if (typeof data.nextDifficulty === "number") {
           remoteNodeStats.nextDifficulty = data.nextDifficulty;
+        }
+
+        // Gabungkan rantai dari node hanya jika lebih panjang & lulus verifikasi ketat
+        const remoteChain = Array.isArray(data.chain)
+          ? data.chain
+          : (Array.isArray(data.blocks) ? data.blocks : null);
+
+        if (remoteChain && remoteChain.length > 0) {
+          const remoteCheck = await verifyChainIntegrityStrict(remoteChain);
+          if (remoteCheck.valid) {
+            if (remoteChain.length > state.chain.length) {
+              state.chain = remoteChain;
+              await saveToStorage();
+              broadcastSyncMessage("chain_synced", { chain: state.chain });
+            } else if (state.chain.length > remoteChain.length) {
+              for (let i = remoteChain.length; i < state.chain.length; i++) {
+                pushBlockToRemoteNode(state.chain[i]).catch(() => {});
+              }
+            }
+          }
         }
 
         const incomingMempool = Array.isArray(data.mempool)
@@ -1884,6 +1955,7 @@
           }
         }
         pruneMempoolAgainstChain();
+        await saveToStorage();
 
         const warnMsg = STRINGS[state.lang].nodeSyncedManualStart;
         if (wasOffline || notifyManualStartWarning) {
@@ -1911,13 +1983,13 @@
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ tx: txPayload })
-        }, 3500);
+        }, 2600);
         if (!res || res.status === 404) {
           res = await fetchWithTimeout(`${baseUrl}/tx`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(txPayload)
-          }, 3500);
+          }, 2600);
         }
         if (!res || !res.ok) return null;
         return await res.json();
@@ -1928,13 +2000,13 @@
 
     async function pushBlockToRemoteNode(blockObj) {
       const baseUrl = getNormalizedNodeUrl();
-      if (!baseUrl) return { ok: false, offline: true };
+      if (!baseUrl) return { ok: true, localOnly: true };
       try {
         let res = await fetchWithTimeout(`${baseUrl}/api/block`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ block: blockObj })
-        }, 3500);
+        }, 2600);
         if (!res || res.status === 404) {
           res = await fetchWithTimeout(`${baseUrl}/mine`, {
             method: "POST",
@@ -1945,7 +2017,7 @@
               timestamp: blockObj.timestamp,
               block: blockObj
             })
-          }, 3500);
+          }, 2600);
         }
         if (!res) return { ok: false, offline: true };
         const data = await res.json().catch(() => ({ ok: res.ok }));
@@ -1971,7 +2043,6 @@
     }
 
     function emitMinerHeartbeat() {
-      if (!remoteNodeStats.connected) return;
       const activeAddr = state.wallet && state.wallet.address
         ? String(state.wallet.address).trim().toLowerCase()
         : `anon_${instanceSessionId}`;
@@ -1990,7 +2061,7 @@
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ address: activeAddr, active: isMiningNow })
-        }, 3000).then(async (r) => {
+        }, 2200).then(async (r) => {
           if (r && r.ok) {
             const d = await r.json().catch(() => null);
             if (d && typeof d.activeMiners === "number") {
@@ -2124,7 +2195,7 @@
       const miniBox = document.getElementById("liveMiniLogBox");
       if (!miniBox) return;
       if (!state.powLogs.length) {
-        miniBox.innerHTML = `<div class="text-slate-400">[READY] Connect to Node URL first, then tap coin or Mine 1 Block...</div>`;
+        miniBox.innerHTML = `<div class="text-slate-400">[READY] Tap coin or Mine 1 Block to start dSHA256 PoW...</div>`;
         return;
       }
       const recent = state.powLogs.slice(-4);
@@ -2269,15 +2340,10 @@
 
       try {
         while (!state.abortFlag && fallbackLoopActive) {
-          if (!remoteNodeStats.connected) {
-            fallbackLoopActive = false;
-            reject(new Error("NODE_OFFLINE"));
-            return;
-          }
           for (let i = 0; i < 120; i++) {
-            if (state.abortFlag || !fallbackLoopActive || !remoteNodeStats.connected) {
+            if (state.abortFlag || !fallbackLoopActive) {
               fallbackLoopActive = false;
-              reject(new Error(remoteNodeStats.connected ? "MINING_STOPPED" : "NODE_OFFLINE"));
+              reject(new Error("MINING_STOPPED"));
               return;
             }
             const hHex = await dsha256Hex(`${prefix}|${nonce}`);
@@ -2305,7 +2371,7 @@
               pruneMempoolAgainstChain();
               broadcastSyncMessage("block_mined", { block: candidate });
               pushBlockToRemoteNode(candidate).catch(() => {});
-              saveToStorage().catch(() => {});
+              await saveToStorage();
               pushPowLog(`Block #${nextIndex} verified dSHA256! diff=${difficultyVal} • activeMiners=${minersCount} • nonce=${nonce} • ${Math.round(state.hashrate).toLocaleString()} H/s`);
               renderDashboard();
               resolve(candidate);
@@ -2382,6 +2448,7 @@
       return bal > 0n ? bal : 0n;
     }
 
+    // Simpan seluruh state.chain dan walletsVault agar blok & saldo tetap ada saat ganti node / reload
     function buildStorageSnapshot(compact = false) {
       const slimVault = {};
       if (state.walletsVault && typeof state.walletsVault === "object") {
@@ -2394,28 +2461,32 @@
             pubKeyHex: v.pubKeyHex || "",
             authType: v.authType || "passphrase_12",
             hashrate: 0,
-            peakHashrate: 0,
-            hashrateCurve: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-            powLogs: [],
-            uptimeSeconds: 0,
+            peakHashrate: Number(v.peakHashrate) || 0,
+            hashrateCurve: Array.isArray(v.hashrateCurve) ? v.hashrateCurve.slice(-16) : [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+            powLogs: Array.isArray(v.powLogs) ? v.powLogs.slice(-25) : [],
+            uptimeSeconds: Number(v.uptimeSeconds) || 0,
             isAutoMining: false,
             isBusyMining: false
           };
         }
       }
+      const chainToSave = compact
+        ? (Array.isArray(state.chain) ? state.chain.slice(-50) : [])
+        : (Array.isArray(state.chain) ? state.chain.slice() : []);
+
       return JSON.stringify({
-        version: 4,
+        version: 5,
         lang: state.lang,
         nodeUrl: getActiveNodeUrl(),
         wallet: state.wallet,
         walletsVault: slimVault,
-        chain: Array.isArray(state.chain) && state.chain.length > 0 ? [state.chain[0]] : [],
-        mempool: [],
+        chain: chainToSave,
+        mempool: Array.isArray(state.mempool) ? state.mempool.slice() : [],
         hashrate: 0,
-        peakHashrate: 0,
-        hashrateCurve: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-        powLogs: [],
-        uptimeSeconds: 0,
+        peakHashrate: Number(state.peakHashrate) || 0,
+        hashrateCurve: Array.isArray(state.hashrateCurve) ? state.hashrateCurve.slice(-20) : [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        powLogs: Array.isArray(state.powLogs) ? state.powLogs.slice(-40) : [],
+        uptimeSeconds: Number(state.uptimeSeconds) || 0,
         miningPrefs: Object.assign({}, state.miningPrefs || { engineMode: "auto", batchSize: 600, autoCleanMempool: true, autoResumeMining: false }, { autoResumeMining: false })
       });
     }
@@ -2453,22 +2524,12 @@
         const idbPayload = encrypted || payload;
         const idbSaved = await writeToIndexedDb(idbPayload);
 
-        if (idbSaved) {
-          return;
-        }
-
-        let savedOk = false;
         if (encrypted) {
-          savedOk = safeSetItemQuotaAware(ENC_STORAGE_KEY, encrypted);
-          if (savedOk) {
-            safeSetItemQuotaAware(STORAGE_KEY, buildStorageSnapshot(true));
-            return;
-          }
+          safeSetItemQuotaAware(ENC_STORAGE_KEY, encrypted);
         }
-
-        savedOk = safeSetItemQuotaAware(STORAGE_KEY, payload);
-        if (!savedOk) {
-          setToast("Browser storage quota full — keeping live state in memory.", false);
+        safeSetItemQuotaAware(STORAGE_KEY, payload);
+        if (!idbSaved && !encrypted) {
+          safeSetItemQuotaAware(STORAGE_KEY, payload);
         }
       } catch (_) {
         try {
@@ -2548,24 +2609,83 @@
       };
     }
 
-    async function clearOldMinedStorage() {
-      for (const k of [STORAGE_KEY, ENC_STORAGE_KEY, ...LEGACY_STORAGE_KEYS]) {
-        try { localStorage.removeItem(k); } catch (_) {}
+    async function parseStoredBlobToNormalized(rawBlob) {
+      if (!rawBlob || typeof rawBlob !== "string") return null;
+      try {
+        const decrypted = await decryptJsonPayload(rawBlob);
+        if (decrypted) {
+          const normEnc = normalizeImportedPayload(JSON.parse(decrypted));
+          if (normEnc) return normEnc;
+        }
+      } catch (_) {}
+
+      try {
+        return normalizeImportedPayload(JSON.parse(rawBlob));
+      } catch (_) {
+        return null;
       }
-      await writeToIndexedDb("");
     }
 
+    // Pulihkan snapshot rantai & dompet terbaik yang valid dari IndexedDB / localStorage
     async function loadFromStorage() {
-      await clearOldMinedStorage();
       const genesis = await makeGenesisBlock();
-      state.chain = [genesis];
-      state.mempool = [];
-      state.walletsVault = {};
-      state.hashrate = 0;
-      state.peakHashrate = 0;
-      state.hashrateCurve = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
-      state.powLogs = [];
-      state.uptimeSeconds = 0;
+      let bestNorm = null;
+
+      const candidates = [];
+      const idbRaw = await readFromIndexedDb();
+      if (idbRaw) candidates.push(idbRaw);
+
+      try {
+        const encRaw = localStorage.getItem(ENC_STORAGE_KEY);
+        if (encRaw) candidates.push(encRaw);
+      } catch (_) {}
+
+      for (const k of [STORAGE_KEY, ...LEGACY_STORAGE_KEYS]) {
+        try {
+          const val = localStorage.getItem(k);
+          if (val) candidates.push(val);
+        } catch (_) {}
+      }
+
+      for (const raw of candidates) {
+        const norm = await parseStoredBlobToNormalized(raw);
+        if (!norm) continue;
+        if (norm.chain && norm.chain.length > 0) {
+          const check = await verifyChainIntegrityStrict(norm.chain);
+          if (!check.valid) continue;
+        }
+        const currLen = (norm.chain && norm.chain.length) || 0;
+        const bestLen = (bestNorm && bestNorm.chain && bestNorm.chain.length) || 0;
+        if (!bestNorm || currLen >= bestLen) {
+          bestNorm = norm;
+        }
+      }
+
+      if (bestNorm) {
+        state.lang = bestNorm.lang;
+        if (bestNorm.nodeUrl) state.nodeUrl = bestNorm.nodeUrl;
+        if (bestNorm.wallet) state.wallet = bestNorm.wallet;
+        if (bestNorm.walletsVault) state.walletsVault = bestNorm.walletsVault;
+        state.chain = bestNorm.chain && bestNorm.chain.length > 0 ? bestNorm.chain : [genesis];
+        state.mempool = Array.isArray(bestNorm.mempool) ? bestNorm.mempool : [];
+        pruneMempoolAgainstChain();
+        state.hashrate = 0;
+        state.peakHashrate = bestNorm.peakHashrate || 0;
+        state.hashrateCurve = bestNorm.hashrateCurve;
+        state.powLogs = bestNorm.powLogs;
+        state.uptimeSeconds = bestNorm.uptimeSeconds || 0;
+        state.miningPrefs = bestNorm.miningPrefs;
+      } else {
+        state.chain = [genesis];
+        state.mempool = [];
+        state.walletsVault = {};
+        state.hashrate = 0;
+        state.peakHashrate = 0;
+        state.hashrateCurve = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+        state.powLogs = [];
+        state.uptimeSeconds = 0;
+      }
+
       state.isAutoMining = false;
       state.isBusyMining = false;
       if (state.miningPrefs) {
@@ -2805,11 +2925,6 @@
 
     function mineConsensusBlockWithWorker(txObject = null, continuous = false) {
       return new Promise(async (resolve, reject) => {
-        if (!(await ensureNodeConnected())) {
-          reject(new Error("NODE_OFFLINE"));
-          return;
-        }
-
         if (!(await ensureWalletOrPrompt())) {
           reject(new Error("WALLET_REQUIRED"));
           return;
@@ -2926,11 +3041,10 @@
 
         w.onmessage = async (ev) => {
           if (settled) return;
-          if (state.abortFlag || activeWorker !== w || !remoteNodeStats.connected) {
+          if (state.abortFlag || activeWorker !== w) {
             settled = true;
             try { w.terminate(); } catch (_) {}
-            if (activeWorker === w) activeWorker = null;
-            reject(new Error(remoteNodeStats.connected ? "MINING_STOPPED" : "NODE_OFFLINE"));
+            reject(new Error("MINING_STOPPED"));
             return;
           }
           const m = ev.data || {};
@@ -2947,10 +3061,6 @@
             if (activeWorker === w) activeWorker = null;
             if (state.abortFlag) {
               reject(new Error("MINING_STOPPED"));
-              return;
-            }
-            if (!(await checkNodeConnection())) {
-              reject(new Error("NODE_OFFLINE"));
               return;
             }
 
@@ -2981,7 +3091,7 @@
             pruneMempoolAgainstChain();
             broadcastSyncMessage("block_mined", { block: candidate });
             pushBlockToRemoteNode(candidate).catch(() => {});
-            saveToStorage().catch(() => {});
+            await saveToStorage();
             pushPowLog(`Block #${nextIndex} verified dSHA256! diff=${dynamicDiff} • activeMiners=${activeMiners} • nonce=${candidate.nonce} • ${Math.round(state.hashrate).toLocaleString()} H/s`);
             renderDashboard();
             resolve(candidate);
@@ -3016,21 +3126,12 @@
         return;
       }
 
-      if (!(await ensureNodeConnected())) {
-        stopContinuousMining(false);
-        return;
-      }
-
       try {
         const mined = await mineConsensusBlockWithWorker(null, true);
         const t = STRINGS[state.lang];
         const rewStr = formatCents(BigInt(mined.rewardCents));
         setToast(t.blockFound.replace("%d", String(mined.index)).replace("%s", rewStr), false);
       } catch (err) {
-        if (err && err.message === "NODE_OFFLINE") {
-          stopContinuousMining(false);
-          return;
-        }
         if (err && err.message !== "MINING_STOPPED" && err.message !== "WALLET_REQUIRED") {
           setToast(err.message || "PoW error, retrying...", false);
           pushPowLog(`Recovering miner loop (${err.message || "retry"})...`);
@@ -3054,7 +3155,6 @@
         stopContinuousMining(true);
         return;
       }
-      if (!(await ensureNodeConnected())) return;
       if (!(await ensureWalletOrPrompt())) return;
       state.abortFlag = false;
       state.isAutoMining = true;
@@ -3079,7 +3179,6 @@
         stopContinuousMining(true);
         return;
       }
-      if (!(await ensureNodeConnected())) return;
       if (!(await ensureWalletOrPrompt())) return;
 
       state.abortFlag = false;
@@ -3089,10 +3188,6 @@
         const rewStr = formatCents(BigInt(mined.rewardCents));
         setToast(t.blockFound.replace("%d", String(mined.index)).replace("%s", rewStr), false);
       } catch (err) {
-        if (err && err.message === "NODE_OFFLINE") {
-          stopContinuousMining(false);
-          return;
-        }
         if (err && err.message !== "MINING_STOPPED" && err.message !== "WALLET_REQUIRED") {
           setToast(err.message, true);
         }
@@ -3395,6 +3490,7 @@
       setTextSafe("lblSetNodeUrl", t.setNodeUrlLbl);
       setTextSafe("btnSaveNodeUrl", t.setSaveBtn);
       setTextSafe("btnSyncNodeNow", t.setSyncNowBtn);
+      setTextSafe("btnScanNodeUrl", t.setScanBtn);
       setTextSafe("btnResetLocalNode", t.setDefaultLocalBtn);
       setTextSafe("lblSetMiningTitle", t.setMiningTitleLbl);
       setTextSafe("lblSetEngineMode", t.setEngineModeLbl);
@@ -3420,7 +3516,7 @@
           badge.className = "mono text-[9px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30";
         } else {
           badge.textContent = t.setNodeOffline;
-          badge.className = "mono text-[9px] font-bold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/30";
+          badge.className = "mono text-[9px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30";
         }
       }
 
@@ -3474,9 +3570,9 @@
         badge.textContent = ok ? t.setNodeConnected : t.setNodeOffline;
         badge.className = ok
           ? "mono text-[9px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30"
-          : "mono text-[9px] font-bold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/30";
+          : "mono text-[9px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30";
       }
-      setSettingsFeedback(ok ? t.nodeSyncedManualStart : t.nodeRequiredToMine, !ok);
+      setSettingsFeedback(ok ? t.nodeSyncedManualStart : t.setNodeOffline, !ok);
     }
 
     async function saveMiningPrefsFromSettings() {
@@ -3514,7 +3610,6 @@
 
     async function executeSendTransaction() {
       if (!state.wallet || !state.wallet.address) return;
-      if (!(await ensureNodeConnected())) return;
       const t = STRINGS[state.lang] || STRINGS.en;
       try {
         const toAddr = String(document.getElementById("inpSendTo").value || "").trim().toLowerCase();
@@ -3590,10 +3685,6 @@
           false
         );
       } catch (err) {
-        if (err && err.message === "NODE_OFFLINE") {
-          stopContinuousMining(false);
-          return;
-        }
         if (err && err.message !== "MINING_STOPPED" && err.message !== "WALLET_REQUIRED") {
           setToast(err.message || "Transaction failed.", true);
         }
@@ -3785,7 +3876,18 @@
       state.isAutoMining = false;
       state.isBusyMining = false;
       state.onboardingPending = false;
-      await syncWithRemoteNode(false);
+      const synced = await syncWithRemoteNode(false);
+      if (!synced) {
+        for (const cand of getCandidateNodeUrls()) {
+          if (cand === getNormalizedNodeUrl()) continue;
+          const probe = await fetchNodeChainData(cand);
+          if (probe) {
+            await setBitcentNodeUrl(cand, false);
+            await syncWithRemoteNode(false);
+            break;
+          }
+        }
+      }
       emitMinerHeartbeat();
       renderDashboard();
       renderMiniLogBox();
@@ -3799,12 +3901,10 @@
 
       uptimeTicker = setInterval(() => {
         const isMiningNow = Boolean(state.isAutoMining || state.isBusyMining);
-        if (isMiningNow && remoteNodeStats.connected) {
+        if (isMiningNow) {
           state.uptimeSeconds += 1;
           syncActiveWalletTelemetry(false);
           renderDashboard();
-        } else if (isMiningNow && !remoteNodeStats.connected) {
-          stopContinuousMining(false);
         }
         emitMinerHeartbeat();
       }, 1000);
