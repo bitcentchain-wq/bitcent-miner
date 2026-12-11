@@ -1807,6 +1807,26 @@
       return res.json();
     }
 
+    function notifyMiningRunningAfterNodeSync(baseUrl) {
+      const activeNow = Boolean(state.isAutoMining || state.isBusyMining);
+      const alertMsg = state.lang === "id"
+        ? `Peringatan: Penambangan berjalan setelah terkoneksi & sinkron dengan Node URL (${baseUrl}).`
+        : `Warning: Mining is running after connecting & syncing with Node URL (${baseUrl}).`;
+      setToast(alertMsg, false);
+      pushPowLog(alertMsg);
+      if (state.modalMode === "settings") {
+        setSettingsFeedback(alertMsg, false);
+      }
+      if (!activeNow) {
+        state.abortFlag = false;
+        state.isAutoMining = true;
+        syncActiveWalletTelemetry(true);
+        emitMinerHeartbeat();
+        renderDashboard();
+        runAutoMineLoop();
+      }
+    }
+
     async function syncWithRemoteNode() {
       const baseUrl = getNormalizedNodeUrl();
       if (!baseUrl) return false;
@@ -1870,6 +1890,7 @@
             renderMiniLogBox();
           }
         }
+        notifyMiningRunningAfterNodeSync(baseUrl);
         return true;
       } catch (_) {
         remoteNodeStats.connected = false;
@@ -2079,14 +2100,20 @@
         authType: walletObj.authType || (existing ? existing.authType : "passphrase_12")
       };
       const entry = ensureWalletVaultEntry(state.wallet);
-      state.hashrate = Number(entry.hashrate) || 0;
-      state.peakHashrate = Number(entry.peakHashrate) || 0;
-      lastLiveHashrate = state.hashrate;
-      state.hashrateCurve = Array.isArray(entry.hashrateCurve) && entry.hashrateCurve.length
-        ? entry.hashrateCurve.slice()
-        : [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
-      state.powLogs = Array.isArray(entry.powLogs) ? entry.powLogs.slice() : [];
-      state.uptimeSeconds = Number(entry.uptimeSeconds) || 0;
+      entry.hashrate = 0;
+      entry.peakHashrate = 0;
+      entry.hashrateCurve = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+      entry.powLogs = [];
+      entry.uptimeSeconds = 0;
+      entry.isAutoMining = false;
+      entry.isBusyMining = false;
+
+      state.hashrate = 0;
+      state.peakHashrate = 0;
+      lastLiveHashrate = 0;
+      state.hashrateCurve = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+      state.powLogs = [];
+      state.uptimeSeconds = 0;
       state.onboardingPending = false;
       saveToStorage();
     }
@@ -2543,6 +2570,20 @@
       state.uptimeSeconds = 0;
       state.isAutoMining = false;
       state.isBusyMining = false;
+
+      if (state.walletsVault && typeof state.walletsVault === "object") {
+        for (const v of Object.values(state.walletsVault)) {
+          if (v && typeof v === "object") {
+            v.hashrate = 0;
+            v.peakHashrate = 0;
+            v.hashrateCurve = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+            v.powLogs = [];
+            v.uptimeSeconds = 0;
+            v.isAutoMining = false;
+            v.isBusyMining = false;
+          }
+        }
+      }
 
       try {
         const directSavedNode = localStorage.getItem("bitcent_node_url");
@@ -3423,7 +3464,9 @@
           ? "mono text-[9px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30"
           : "mono text-[9px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30";
       }
-      setSettingsFeedback(ok ? `${t.setNodeConnected} (#${Math.max(0, state.chain.length - 1)})` : t.setNodeOffline, !ok);
+      if (!ok) {
+        setSettingsFeedback(t.setNodeOffline, true);
+      }
     }
 
     async function saveMiningPrefsFromSettings() {
@@ -3716,7 +3759,6 @@
 
     (async function initApp() {
       await loadFromStorage();
-      await syncWithRemoteNode();
       const hadExistingWallet = Boolean(state.wallet && state.wallet.address);
       if (!hadExistingWallet) {
         const starterPhrase = generateRandom12Phrase();
@@ -3730,6 +3772,7 @@
       renderDashboard();
       renderMiniLogBox();
       openWalletModal("welcome");
+      await syncWithRemoteNode();
 
       if (state.isAutoMining && state.miningPrefs && state.miningPrefs.autoResumeMining !== false) {
         closeModal();
