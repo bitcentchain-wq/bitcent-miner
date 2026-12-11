@@ -737,7 +737,7 @@
     const MAX_DIFFICULTY = 64;
     const MAX_TARGET_256 = (1n << 256n) - 1n;
     const ADDRESS_PREFIX = "bs:";
-    const LEGACY_ADDRESS_PREFIXES = ["bs:", "bct-"];
+    const LEGACY_ADDRESS_PREFIXES = ["bs:"];
     const STORAGE_KEY = "bitcent_210k_v2_state";
     const ENC_STORAGE_KEY = "bitcent_210k_v3_enc";
     const ENC_SALT_KEY = "bitcent_210k_v3_salt";
@@ -1749,7 +1749,7 @@
         engineMode: "auto",
         batchSize: 600,
         autoCleanMempool: true,
-        autoResumeMining: true
+        autoResumeMining: false
       }
     };
 
@@ -2360,13 +2360,13 @@
             privKeyHex: v.privKeyHex || "",
             pubKeyHex: v.pubKeyHex || "",
             authType: v.authType || "passphrase_12",
-            hashrate: Number(v.hashrate) || 0,
-            peakHashrate: Number(v.peakHashrate) || 0,
-            hashrateCurve: Array.isArray(v.hashrateCurve) ? v.hashrateCurve.slice(compact ? -6 : -16) : [0],
-            powLogs: Array.isArray(v.powLogs) ? v.powLogs.slice(compact ? -5 : -20) : [],
-            uptimeSeconds: Number(v.uptimeSeconds) || 0,
-            isAutoMining: Boolean(v.isAutoMining),
-            isBusyMining: Boolean(v.isBusyMining)
+            hashrate: 0,
+            peakHashrate: 0,
+            hashrateCurve: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+            powLogs: [],
+            uptimeSeconds: 0,
+            isAutoMining: false,
+            isBusyMining: false
           };
         }
       }
@@ -2378,12 +2378,12 @@
         walletsVault: slimVault,
         chain: state.chain,
         mempool: Array.isArray(state.mempool) ? state.mempool.slice(-20) : [],
-        hashrate: state.hashrate,
-        peakHashrate: state.peakHashrate,
-        hashrateCurve: compact ? state.hashrateCurve.slice(-6) : state.hashrateCurve.slice(-16),
-        powLogs: compact ? state.powLogs.slice(-5) : state.powLogs.slice(-20),
-        uptimeSeconds: state.uptimeSeconds,
-        miningPrefs: state.miningPrefs || { engineMode: "auto", batchSize: 600, autoCleanMempool: true, autoResumeMining: true }
+        hashrate: 0,
+        peakHashrate: 0,
+        hashrateCurve: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        powLogs: [],
+        uptimeSeconds: 0,
+        miningPrefs: state.miningPrefs || { engineMode: "auto", batchSize: 600, autoCleanMempool: true, autoResumeMining: false }
       });
     }
 
@@ -2509,9 +2509,9 @@
               engineMode: ["auto", "worker", "async"].includes(parsed.miningPrefs.engineMode) ? parsed.miningPrefs.engineMode : "auto",
               batchSize: Math.max(100, Math.min(5000, Number(parsed.miningPrefs.batchSize) || 600)),
               autoCleanMempool: parsed.miningPrefs.autoCleanMempool !== false,
-              autoResumeMining: parsed.miningPrefs.autoResumeMining !== false
+              autoResumeMining: Boolean(parsed.miningPrefs.autoResumeMining)
             }
-          : { engineMode: "auto", batchSize: 600, autoCleanMempool: true, autoResumeMining: true }
+          : { engineMode: "auto", batchSize: 600, autoCleanMempool: true, autoResumeMining: false }
       };
     }
 
@@ -2535,96 +2535,14 @@
     async function loadFromStorage() {
       const genesis = await makeGenesisBlock();
       state.chain = [genesis];
-      let loadedAny = false;
-
-      const idbRaw = await readFromIndexedDb();
-      if (idbRaw) {
-        const normIdb = await parseStoredBlobToNormalized(idbRaw);
-        if (normIdb) {
-          state.lang = normIdb.lang;
-          if (normIdb.nodeUrl) state.nodeUrl = normIdb.nodeUrl;
-          state.walletsVault = Object.assign({}, normIdb.walletsVault);
-          state.hashrate = normIdb.hashrate;
-          state.peakHashrate = normIdb.peakHashrate;
-          state.hashrateCurve = normIdb.hashrateCurve;
-          state.powLogs = normIdb.powLogs;
-          state.uptimeSeconds = normIdb.uptimeSeconds;
-          if (normIdb.miningPrefs) state.miningPrefs = normIdb.miningPrefs;
-          if (normIdb.chain) state.chain = normIdb.chain;
-          if (Array.isArray(normIdb.mempool)) state.mempool = normIdb.mempool;
-          if (normIdb.wallet && normIdb.wallet.address) state.wallet = normIdb.wallet;
-          loadedAny = true;
-        }
-      }
-
-      const encRaw = localStorage.getItem(ENC_STORAGE_KEY);
-      if (encRaw) {
-        const normEnc = await parseStoredBlobToNormalized(encRaw);
-        if (normEnc) {
-          if (!loadedAny) {
-            state.lang = normEnc.lang;
-            if (normEnc.nodeUrl) state.nodeUrl = normEnc.nodeUrl;
-            state.walletsVault = Object.assign({}, normEnc.walletsVault);
-            state.hashrate = normEnc.hashrate;
-            state.peakHashrate = normEnc.peakHashrate;
-            state.hashrateCurve = normEnc.hashrateCurve;
-            state.powLogs = normEnc.powLogs;
-            state.uptimeSeconds = normEnc.uptimeSeconds;
-            if (normEnc.miningPrefs) state.miningPrefs = normEnc.miningPrefs;
-            if (normEnc.chain) state.chain = normEnc.chain;
-            if (Array.isArray(normEnc.mempool)) state.mempool = normEnc.mempool;
-            if (normEnc.wallet && normEnc.wallet.address) state.wallet = normEnc.wallet;
-            loadedAny = true;
-          } else {
-            if (normEnc.walletsVault) {
-              for (const [vKey, vVal] of Object.entries(normEnc.walletsVault)) {
-                if (!state.walletsVault[vKey]) state.walletsVault[vKey] = vVal;
-              }
-            }
-            if (!state.wallet && normEnc.wallet && normEnc.wallet.address) {
-              state.wallet = normEnc.wallet;
-            }
-            if (state.chain.length <= 1 && normEnc.chain && normEnc.chain.length > 1) {
-              state.chain = normEnc.chain;
-            }
-          }
-        }
-      }
-
-      const candidateKeys = [STORAGE_KEY, ...LEGACY_STORAGE_KEYS];
-      for (const k of candidateKeys) {
-        const raw = localStorage.getItem(k);
-        if (!raw) continue;
-        try {
-          const parsed = JSON.parse(raw);
-          const norm = normalizeImportedPayload(parsed);
-          if (norm) {
-            if (!loadedAny) {
-              state.lang = norm.lang;
-              if (norm.nodeUrl) state.nodeUrl = norm.nodeUrl;
-              state.walletsVault = Object.assign({}, norm.walletsVault);
-              state.hashrate = norm.hashrate;
-              state.peakHashrate = norm.peakHashrate;
-              state.hashrateCurve = norm.hashrateCurve;
-              state.powLogs = norm.powLogs;
-              state.uptimeSeconds = norm.uptimeSeconds;
-              if (norm.chain) state.chain = norm.chain;
-              if (Array.isArray(norm.mempool)) state.mempool = norm.mempool;
-              loadedAny = true;
-            } else if (norm.walletsVault) {
-              for (const [vKey, vVal] of Object.entries(norm.walletsVault)) {
-                if (!state.walletsVault[vKey]) state.walletsVault[vKey] = vVal;
-              }
-            }
-            if (!state.wallet && norm.wallet && norm.wallet.address) {
-              state.wallet = norm.wallet;
-            }
-            if (state.chain.length <= 1 && norm.chain && norm.chain.length > 1) {
-              state.chain = norm.chain;
-            }
-          }
-        } catch (err) {}
-      }
+      state.mempool = [];
+      state.hashrate = 0;
+      state.peakHashrate = 0;
+      state.hashrateCurve = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+      state.powLogs = [];
+      state.uptimeSeconds = 0;
+      state.isAutoMining = false;
+      state.isBusyMining = false;
 
       try {
         const directSavedNode = localStorage.getItem("bitcent_node_url");
@@ -2634,33 +2552,10 @@
       } catch (_) {}
 
       if (state.wallet && state.wallet.address) {
-        const entry = ensureWalletVaultEntry(state.wallet);
-        if (entry) {
-          state.hashrate = Number(entry.hashrate) || state.hashrate;
-          state.peakHashrate = Number(entry.peakHashrate) || state.peakHashrate;
-          if (Array.isArray(entry.hashrateCurve) && entry.hashrateCurve.length) {
-            state.hashrateCurve = entry.hashrateCurve.slice();
-          }
-          if (Array.isArray(entry.powLogs) && entry.powLogs.length) {
-            state.powLogs = entry.powLogs.slice();
-          }
-          state.uptimeSeconds = Number(entry.uptimeSeconds) || state.uptimeSeconds;
-          if (state.miningPrefs && state.miningPrefs.autoResumeMining !== false && (entry.isAutoMining || entry.isBusyMining)) {
-            state.isAutoMining = true;
-          }
-        }
+        ensureWalletVaultEntry(state.wallet);
       }
 
-      const check = await verifyChainIntegrityStrict(state.chain);
-      if (!check.valid && check.badIndex > 0) {
-        state.chain = state.chain.slice(0, check.badIndex);
-        if (state.chain.length === 0) state.chain = [genesis];
-      }
-      pruneMempoolAgainstChain();
-
-      if (loadedAny || state.wallet) {
-        await saveToStorage();
-      }
+      await saveToStorage();
     }
 
     function exportChainBackupJson() {
@@ -2802,7 +2697,7 @@
       }
 
       const activeAddr = state.wallet && state.wallet.address ? state.wallet.address : null;
-      setTextSafe("btnHeaderAddr", activeAddr || "bs:create-or-signin");
+      setTextSafe("btnHeaderAddr", activeAddr || "bs:not-connected");
 
       const balCents = getBalanceCents(activeAddr);
       setTextSafe("valBalanceBct", formatCents(balCents));
@@ -3476,7 +3371,7 @@
         }
       }
 
-      const prefs = state.miningPrefs || { engineMode: "auto", batchSize: 600, autoCleanMempool: true, autoResumeMining: true };
+      const prefs = state.miningPrefs || { engineMode: "auto", batchSize: 600, autoCleanMempool: true, autoResumeMining: false };
       const selEngine = document.getElementById("selSetEngineMode");
       const selBatch = document.getElementById("selSetBatchSize");
       const chkClean = document.getElementById("chkSetAutoCleanMempool");
@@ -3540,7 +3435,7 @@
         engineMode: selEngine ? selEngine.value : "auto",
         batchSize: selBatch ? Number(selBatch.value) || 600 : 600,
         autoCleanMempool: chkClean ? Boolean(chkClean.checked) : true,
-        autoResumeMining: state.miningPrefs ? state.miningPrefs.autoResumeMining !== false : true
+        autoResumeMining: state.miningPrefs ? Boolean(state.miningPrefs.autoResumeMining) : false
       };
       await saveToStorage();
       setSettingsFeedback(t.setPrefsSaved, false);
