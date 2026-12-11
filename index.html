@@ -238,7 +238,7 @@
       <div id="statusToast" class="mt-1 mono text-[10px] text-emerald-300 text-center truncate max-w-full min-h-[14px]"></div>
 
       <div id="liveMiniLogBox" class="mt-1 w-full rounded-xl bg-slate-950/90 border border-slate-800/90 px-2.5 py-1.5 mono text-[9.5px] leading-snug text-emerald-300 max-h-[54px] overflow-y-auto space-y-0.5">
-        <div class="text-slate-400">[READY] Tap coin or Mine 1 Block to start dSHA256 PoW...</div>
+        <div class="text-slate-400">[READY] Connect to Node URL first, then tap coin or Mine 1 Block...</div>
       </div>
     </section>
 
@@ -857,6 +857,7 @@
         blockFound: "Valid Block #%d mined! Reward: +%s BIT",
         txConfirmed: "Tx mined in Block #%d! Auto Fee: %s BIT",
         miningStopped: "Mining stopped immediately.",
+        nodeRequiredToMine: "Offline: Connect to a valid Node URL first before mining.",
         nodeSyncedManualStart: "Node synced! Mining ready — does NOT auto-start. Tap coin or Mine to start.",
         modalSettingsTitle: "Node & Mining Settings",
         setNodeUrlLbl: "Consensus Node URL",
@@ -958,6 +959,7 @@
         blockFound: "Blok Valid #%d ditambang! Reward: +%s BIT",
         txConfirmed: "Tx masuk Blok #%d! Fee Otomatis: %s BIT",
         miningStopped: "Penambangan dihentikan seketika.",
+        nodeRequiredToMine: "Offline: Harus terkoneksi ke Node URL aktif sebelum menambang.",
         nodeSyncedManualStart: "Peringatan: Node tersinkronisasi! Penambangan TIDAK otomatis berjalan—ketuk koin atau Tambang untuk mulai.",
         modalSettingsTitle: "Pengaturan Node & Mining",
         setNodeUrlLbl: "URL Node Konsensus",
@@ -975,7 +977,7 @@
         setOpenWalletBtn: "Buat / Ganti Dompet",
         setVerifyChainBtn: "Verifikasi Rantai & Saldo",
         setNodeConnected: "Terhubung",
-        setNodeOffline: "Offline / Lokal",
+        setNodeOffline: "Offline / Terputus",
         setNodeSaved: "URL Node tersimpan. Penambangan tidak otomatis jalan sebelum diketuk.",
         setMempoolCleared: "Antrean mempool dibersihkan.",
         setPrefsSaved: "Konfigurasi mining disimpan.",
@@ -1137,30 +1139,6 @@
           req.onsuccess = () => resolve(req.result || null);
           req.onerror = () => resolve(null);
         } catch (_) {
-          resolve(null);
-        }
-      });
-    }
-
-    async function readFromIndexedDb() {
-      const db = await openBitcentIndexedDb();
-      if (!db) return null;
-      return new Promise((resolve) => {
-        try {
-          const tx = db.transaction(IDB_STORE_NAME, "readonly");
-          const store = tx.objectStore(IDB_STORE_NAME);
-          const req = store.get(IDB_RECORD_KEY);
-          req.onsuccess = () => {
-            const val = req.result;
-            db.close();
-            resolve(typeof val === "string" ? val : null);
-          };
-          req.onerror = () => {
-            db.close();
-            resolve(null);
-          };
-        } catch (_) {
-          try { db.close(); } catch (__) {}
           resolve(null);
         }
       });
@@ -1800,22 +1778,84 @@
       return true;
     }
 
+    async function fetchWithTimeout(url, options = {}, timeoutMs = 3500) {
+      const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+      try {
+        const merged = Object.assign({}, options, controller ? { signal: controller.signal } : {});
+        return await fetch(url, merged);
+      } catch (_) {
+        return null;
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    }
+
     async function fetchNodeChainData(baseUrl) {
-      let res = await fetch(`${baseUrl}/api/chain`, { cache: "no-store" }).catch(() => null);
+      if (!baseUrl || !/^https?:\/\//i.test(baseUrl)) return null;
+      let res = await fetchWithTimeout(`${baseUrl}/api/chain`, { cache: "no-store" }, 3500);
       if (!res || res.status === 404) {
-        res = await fetch(`${baseUrl}/chain`, { cache: "no-store" }).catch(() => null);
+        res = await fetchWithTimeout(`${baseUrl}/chain`, { cache: "no-store" }, 3500);
       }
       if (!res || !res.ok) return null;
-      return res.json();
+      try {
+        return await res.json();
+      } catch (_) {
+        return null;
+      }
+    }
+
+    async function checkNodeConnection() {
+      const baseUrl = getNormalizedNodeUrl();
+      if (!baseUrl) {
+        remoteNodeStats.connected = false;
+        return false;
+      }
+      const data = await fetchNodeChainData(baseUrl);
+      const ok = Boolean(data && typeof data === "object");
+      remoteNodeStats.connected = ok;
+      if (ok) {
+        if (typeof data.activeMiners === "number") {
+          remoteNodeStats.activeMiners = Math.max(1, data.activeMiners);
+        }
+        if (typeof data.nextDifficulty === "number") {
+          remoteNodeStats.nextDifficulty = data.nextDifficulty;
+        }
+      } else if (state.isAutoMining || state.isBusyMining) {
+        stopContinuousMining(false);
+      }
+      return ok;
+    }
+
+    async function ensureNodeConnected() {
+      const ok = await checkNodeConnection();
+      if (!ok) {
+        const msg = STRINGS[state.lang].nodeRequiredToMine;
+        setToast(msg, true);
+        pushPowLog(msg);
+        renderDashboard();
+        return false;
+      }
+      return true;
     }
 
     async function syncWithRemoteNode(notifyManualStartWarning = false) {
       const baseUrl = getNormalizedNodeUrl();
-      if (!baseUrl) return false;
+      if (!baseUrl) {
+        remoteNodeStats.connected = false;
+        return false;
+      }
       try {
         const data = await fetchNodeChainData(baseUrl);
         if (!data) {
+          const wasConnected = remoteNodeStats.connected;
           remoteNodeStats.connected = false;
+          if (state.isAutoMining || state.isBusyMining) {
+            stopContinuousMining(false);
+          }
+          if (wasConnected || notifyManualStartWarning) {
+            renderDashboard();
+          }
           return false;
         }
         const wasOffline = !remoteNodeStats.connected;
@@ -1867,18 +1907,19 @@
       const baseUrl = getNormalizedNodeUrl();
       if (!baseUrl) return null;
       try {
-        let res = await fetch(`${baseUrl}/api/tx`, {
+        let res = await fetchWithTimeout(`${baseUrl}/api/tx`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ tx: txPayload })
-        });
-        if (res.status === 404) {
-          res = await fetch(`${baseUrl}/tx`, {
+        }, 3500);
+        if (!res || res.status === 404) {
+          res = await fetchWithTimeout(`${baseUrl}/tx`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(txPayload)
-          });
+          }, 3500);
         }
+        if (!res || !res.ok) return null;
         return await res.json();
       } catch (_) {
         return null;
@@ -1887,15 +1928,15 @@
 
     async function pushBlockToRemoteNode(blockObj) {
       const baseUrl = getNormalizedNodeUrl();
-      if (!baseUrl) return { ok: true, localOnly: true };
+      if (!baseUrl) return { ok: false, offline: true };
       try {
-        let res = await fetch(`${baseUrl}/api/block`, {
+        let res = await fetchWithTimeout(`${baseUrl}/api/block`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ block: blockObj })
-        });
-        if (res.status === 404) {
-          res = await fetch(`${baseUrl}/mine`, {
+        }, 3500);
+        if (!res || res.status === 404) {
+          res = await fetchWithTimeout(`${baseUrl}/mine`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -1904,9 +1945,10 @@
               timestamp: blockObj.timestamp,
               block: blockObj
             })
-          });
+          }, 3500);
         }
-        const data = await res.json();
+        if (!res) return { ok: false, offline: true };
+        const data = await res.json().catch(() => ({ ok: res.ok }));
         if (res.status === 409) {
           await syncWithRemoteNode(false);
         }
@@ -1929,6 +1971,7 @@
     }
 
     function emitMinerHeartbeat() {
+      if (!remoteNodeStats.connected) return;
       const activeAddr = state.wallet && state.wallet.address
         ? String(state.wallet.address).trim().toLowerCase()
         : `anon_${instanceSessionId}`;
@@ -1943,13 +1986,13 @@
       });
       const baseUrl = getNormalizedNodeUrl();
       if (baseUrl) {
-        fetch(`${baseUrl}/api/heartbeat`, {
+        fetchWithTimeout(`${baseUrl}/api/heartbeat`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ address: activeAddr, active: isMiningNow })
-        }).then(async (r) => {
+        }, 3000).then(async (r) => {
           if (r && r.ok) {
-            const d = await r.json();
+            const d = await r.json().catch(() => null);
             if (d && typeof d.activeMiners === "number") {
               remoteNodeStats.activeMiners = Math.max(1, d.activeMiners);
             }
@@ -2081,7 +2124,7 @@
       const miniBox = document.getElementById("liveMiniLogBox");
       if (!miniBox) return;
       if (!state.powLogs.length) {
-        miniBox.innerHTML = `<div class="text-slate-400">[READY] Tap coin or Mine 1 Block to start dSHA256 PoW...</div>`;
+        miniBox.innerHTML = `<div class="text-slate-400">[READY] Connect to Node URL first, then tap coin or Mine 1 Block...</div>`;
         return;
       }
       const recent = state.powLogs.slice(-4);
@@ -2226,10 +2269,15 @@
 
       try {
         while (!state.abortFlag && fallbackLoopActive) {
+          if (!remoteNodeStats.connected) {
+            fallbackLoopActive = false;
+            reject(new Error("NODE_OFFLINE"));
+            return;
+          }
           for (let i = 0; i < 120; i++) {
-            if (state.abortFlag || !fallbackLoopActive) {
+            if (state.abortFlag || !fallbackLoopActive || !remoteNodeStats.connected) {
               fallbackLoopActive = false;
-              reject(new Error("MINING_STOPPED"));
+              reject(new Error(remoteNodeStats.connected ? "MINING_STOPPED" : "NODE_OFFLINE"));
               return;
             }
             const hHex = await dsha256Hex(`${prefix}|${nonce}`);
@@ -2500,23 +2548,6 @@
       };
     }
 
-    async function parseStoredBlobToNormalized(rawBlob) {
-      if (!rawBlob || typeof rawBlob !== "string") return null;
-      try {
-        const decrypted = await decryptJsonPayload(rawBlob);
-        if (decrypted) {
-          const normEnc = normalizeImportedPayload(JSON.parse(decrypted));
-          if (normEnc) return normEnc;
-        }
-      } catch (_) {}
-
-      try {
-        return normalizeImportedPayload(JSON.parse(rawBlob));
-      } catch (_) {
-        return null;
-      }
-    }
-
     async function clearOldMinedStorage() {
       for (const k of [STORAGE_KEY, ENC_STORAGE_KEY, ...LEGACY_STORAGE_KEYS]) {
         try { localStorage.removeItem(k); } catch (_) {}
@@ -2774,6 +2805,11 @@
 
     function mineConsensusBlockWithWorker(txObject = null, continuous = false) {
       return new Promise(async (resolve, reject) => {
+        if (!(await ensureNodeConnected())) {
+          reject(new Error("NODE_OFFLINE"));
+          return;
+        }
+
         if (!(await ensureWalletOrPrompt())) {
           reject(new Error("WALLET_REQUIRED"));
           return;
@@ -2890,10 +2926,11 @@
 
         w.onmessage = async (ev) => {
           if (settled) return;
-          if (state.abortFlag || activeWorker !== w) {
+          if (state.abortFlag || activeWorker !== w || !remoteNodeStats.connected) {
             settled = true;
             try { w.terminate(); } catch (_) {}
-            reject(new Error("MINING_STOPPED"));
+            if (activeWorker === w) activeWorker = null;
+            reject(new Error(remoteNodeStats.connected ? "MINING_STOPPED" : "NODE_OFFLINE"));
             return;
           }
           const m = ev.data || {};
@@ -2910,6 +2947,10 @@
             if (activeWorker === w) activeWorker = null;
             if (state.abortFlag) {
               reject(new Error("MINING_STOPPED"));
+              return;
+            }
+            if (!(await checkNodeConnection())) {
+              reject(new Error("NODE_OFFLINE"));
               return;
             }
 
@@ -2975,12 +3016,21 @@
         return;
       }
 
+      if (!(await ensureNodeConnected())) {
+        stopContinuousMining(false);
+        return;
+      }
+
       try {
         const mined = await mineConsensusBlockWithWorker(null, true);
         const t = STRINGS[state.lang];
         const rewStr = formatCents(BigInt(mined.rewardCents));
         setToast(t.blockFound.replace("%d", String(mined.index)).replace("%s", rewStr), false);
       } catch (err) {
+        if (err && err.message === "NODE_OFFLINE") {
+          stopContinuousMining(false);
+          return;
+        }
         if (err && err.message !== "MINING_STOPPED" && err.message !== "WALLET_REQUIRED") {
           setToast(err.message || "PoW error, retrying...", false);
           pushPowLog(`Recovering miner loop (${err.message || "retry"})...`);
@@ -3004,6 +3054,7 @@
         stopContinuousMining(true);
         return;
       }
+      if (!(await ensureNodeConnected())) return;
       if (!(await ensureWalletOrPrompt())) return;
       state.abortFlag = false;
       state.isAutoMining = true;
@@ -3028,6 +3079,7 @@
         stopContinuousMining(true);
         return;
       }
+      if (!(await ensureNodeConnected())) return;
       if (!(await ensureWalletOrPrompt())) return;
 
       state.abortFlag = false;
@@ -3037,6 +3089,10 @@
         const rewStr = formatCents(BigInt(mined.rewardCents));
         setToast(t.blockFound.replace("%d", String(mined.index)).replace("%s", rewStr), false);
       } catch (err) {
+        if (err && err.message === "NODE_OFFLINE") {
+          stopContinuousMining(false);
+          return;
+        }
         if (err && err.message !== "MINING_STOPPED" && err.message !== "WALLET_REQUIRED") {
           setToast(err.message, true);
         }
@@ -3364,7 +3420,7 @@
           badge.className = "mono text-[9px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30";
         } else {
           badge.textContent = t.setNodeOffline;
-          badge.className = "mono text-[9px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30";
+          badge.className = "mono text-[9px] font-bold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/30";
         }
       }
 
@@ -3418,9 +3474,9 @@
         badge.textContent = ok ? t.setNodeConnected : t.setNodeOffline;
         badge.className = ok
           ? "mono text-[9px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30"
-          : "mono text-[9px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30";
+          : "mono text-[9px] font-bold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/30";
       }
-      setSettingsFeedback(ok ? t.nodeSyncedManualStart : t.setNodeOffline, !ok);
+      setSettingsFeedback(ok ? t.nodeSyncedManualStart : t.nodeRequiredToMine, !ok);
     }
 
     async function saveMiningPrefsFromSettings() {
@@ -3458,6 +3514,7 @@
 
     async function executeSendTransaction() {
       if (!state.wallet || !state.wallet.address) return;
+      if (!(await ensureNodeConnected())) return;
       const t = STRINGS[state.lang] || STRINGS.en;
       try {
         const toAddr = String(document.getElementById("inpSendTo").value || "").trim().toLowerCase();
@@ -3533,6 +3590,10 @@
           false
         );
       } catch (err) {
+        if (err && err.message === "NODE_OFFLINE") {
+          stopContinuousMining(false);
+          return;
+        }
         if (err && err.message !== "MINING_STOPPED" && err.message !== "WALLET_REQUIRED") {
           setToast(err.message || "Transaction failed.", true);
         }
@@ -3738,10 +3799,12 @@
 
       uptimeTicker = setInterval(() => {
         const isMiningNow = Boolean(state.isAutoMining || state.isBusyMining);
-        if (isMiningNow) {
+        if (isMiningNow && remoteNodeStats.connected) {
           state.uptimeSeconds += 1;
           syncActiveWalletTelemetry(false);
           renderDashboard();
+        } else if (isMiningNow && !remoteNodeStats.connected) {
+          stopContinuousMining(false);
         }
         emitMinerHeartbeat();
       }, 1000);
