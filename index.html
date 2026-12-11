@@ -160,7 +160,7 @@
             <span class="mono text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-400/15 text-amber-300 border border-amber-400/30">BIT</span>
           </div>
           <button id="btnHeaderAddr" type="button" onclick="openWalletModal('welcome')" class="mono text-[10px] text-slate-400 hover:text-sky-300 truncate block max-w-[190px] text-left transition">
-            bct-not-connected
+            bs:not-connected
           </button>
         </div>
       </div>
@@ -260,7 +260,7 @@
             ⏱
           </div>
           <div class="min-w-0">
-            <div id="lblStatUptime" class="text-[10px] text-slate-400 truncate">Uptime • Diff 21</div>
+            <div id="lblStatUptime" class="text-[10px] text-slate-400 truncate">Uptime • Diff 18</div>
             <div id="valStatUptime" class="mono text-xs font-extrabold text-white truncate">00:00:00</div>
           </div>
         </div>
@@ -374,7 +374,7 @@
         <div class="space-y-2 my-auto">
           <div class="panel-dark rounded-xl p-2.5 border-amber-400/30">
             <p id="txtWalletDetailsHint" class="text-[11px] leading-relaxed text-slate-300">
-              Keep your 12-Word Passphrase and Private Key strictly private and backed up safely. Share only your Wallet Address (bct-...) to receive BIT.
+              Keep your 12-Word Passphrase and Private Key strictly private and backed up safely. Share only your Wallet Address (bs:...) to receive BIT.
             </p>
           </div>
 
@@ -529,9 +529,9 @@
         <div class="space-y-2.5 my-auto">
           <div>
             <label id="lblSendRecipient" for="inpSendTo" class="block text-[11px] font-semibold text-slate-300 mb-1">
-              Recipient Address (bct-...)
+              Recipient Address (bs:...)
             </label>
-            <input id="inpSendTo" type="text" placeholder="bct-..." class="w-full rounded-xl bg-slate-950/90 border border-slate-700 focus:border-amber-400 focus:outline-none px-3 py-2 mono text-xs text-white" />
+            <input id="inpSendTo" type="text" placeholder="bs:..." class="w-full rounded-xl bg-slate-950/90 border border-slate-700 focus:border-amber-400 focus:outline-none px-3 py-2 mono text-xs text-white" />
           </div>
 
           <div class="grid grid-cols-2 gap-2">
@@ -544,9 +544,9 @@
 
             <div>
               <label id="lblSendFee" for="inpSendFeeCent" class="block text-[11px] font-semibold text-amber-300 mb-1">
-                Gas (Auto • 1–210 Units)
+                Gas (Auto • 0.000000.. BIT)
               </label>
-              <input id="inpSendFeeCent" type="number" min="1" max="210" step="1" value="1" class="w-full rounded-xl bg-slate-950/90 border border-slate-700 focus:border-amber-400 focus:outline-none px-3 py-2 mono text-xs text-amber-300 font-bold" />
+              <input id="inpSendFeeCent" type="text" readonly class="w-full rounded-xl bg-slate-950/90 border border-slate-700 focus:border-amber-400 focus:outline-none px-3 py-2 mono text-xs text-amber-300 font-bold" />
             </div>
           </div>
 
@@ -567,7 +567,7 @@
           <div class="panel-dark rounded-2xl p-3 border-violet-400/35">
             <div class="flex items-center justify-between mb-1">
               <span id="lblAboutOverview" class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300">About Bit (BIT)</span>
-              <span class="mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-200 border border-violet-400/30">dSHA256 • Diff 21</span>
+              <span class="mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-200 border border-violet-400/30">dSHA256 • Diff 18</span>
             </div>
             <p id="txtAboutDesc" class="text-xs leading-relaxed text-slate-300">
               Bit (BIT) is a lightweight, deterministic Proof-of-Work (dSHA256) peer-to-peer digital coin engineered for instant browser consensus, capped scarcity, and ultra-low micro-fees.
@@ -595,7 +595,7 @@
 
             <div class="panel-dark rounded-xl p-2.5">
               <div id="lblAboutGasFee" class="text-[10px] text-slate-400">Network Gas Fee</div>
-              <div id="valAboutGasFee" class="mono text-xs font-extrabold text-sky-300 mt-0.5">Auto (1–210 Units)</div>
+              <div id="valAboutGasFee" class="mono text-xs font-extrabold text-sky-300 mt-0.5">Auto (0.00000001 BIT)</div>
               <div class="mono text-[9px] text-slate-400">1 BIT = 100,000,000 Units</div>
             </div>
           </div>
@@ -733,10 +733,11 @@
     const HALVING_INTERVAL = 2100n;
     const MIN_FEE_CENTS = 1n;
     const MAX_FEE_CENTS = 210n;
-    const BASE_DIFFICULTY = 16;
+    const BASE_DIFFICULTY = 18;
     const MAX_DIFFICULTY = 64;
     const MAX_TARGET_256 = (1n << 256n) - 1n;
-    const ADDRESS_PREFIX = "bct-";
+    const ADDRESS_PREFIX = "bs:";
+    const LEGACY_ADDRESS_PREFIXES = ["bs:", "bct-"];
     const STORAGE_KEY = "bitcent_210k_v2_state";
     const ENC_STORAGE_KEY = "bitcent_210k_v3_enc";
     const ENC_SALT_KEY = "bitcent_210k_v3_salt";
@@ -786,7 +787,7 @@
         coinIdle: "Tap coin to start mining",
         coinActive: "Mining dSHA256 • Tap to stop",
         statHashrate: "Hashrate",
-        statUptime: "Uptime • Diff 21",
+        statUptime: "Uptime • Diff 18",
         mineOne: "Mine 1 Block (Eco)",
         stopBtn: "Stop Mining",
         navWallet: "Wallet / 12w",
@@ -807,7 +808,7 @@
         aboutHalvingVal: "Every 2,100 Blocks",
         aboutHalvingSub: "Reward cuts by 50%",
         aboutGasFee: "Network Gas Fee",
-        aboutGasFeeVal: "Auto (1–210 Units)",
+        aboutGasFeeVal: "Auto (0.00000001 BIT)",
         aboutCloseBtn: "Got It",
         welcomeDesc: "Create a new 12-word Bit wallet or sign in with an existing 12-word passphrase or private key.",
         currentAddr: "Active Address",
@@ -831,13 +832,13 @@
         histCapLabel: "/ 2,100,000.00000000",
         histHeight: "Chain Height",
         closeBtn: "Close",
-        sendRecipientLbl: "Recipient Address (bct-...)",
+        sendRecipientLbl: "Recipient Address (bs:...)",
         sendAmountLbl: "Amount (BIT)",
-        sendFeeLbl: "Gas (Auto • 1–210 Units)",
+        sendFeeLbl: "Gas (Auto • 0.000000.. BIT)",
         availableLbl: "Available:",
         submitSendBtn: "Broadcast & Mine Tx",
         walletDetailsTitle: "Wallet Credentials & Keys",
-        walletDetailsHint: "Keep your 12-Word Passphrase and Private Key strictly private and backed up safely. Share only your Wallet Address (bct-...) to receive BIT.",
+        walletDetailsHint: "Keep your 12-Word Passphrase and Private Key strictly private and backed up safely. Share only your Wallet Address (bs:...) to receive BIT.",
         detailPhraseLbl: "12-Word Passphrase",
         detailPrivKeyLbl: "Private Key (Hex)",
         detailAddressLbl: "Wallet Address",
@@ -849,12 +850,12 @@
         backupExported: "JSON backup exported.",
         backupImported: "JSON backup imported.",
         errBackupFile: "Invalid JSON backup file.",
-        errRecipient: "Invalid bct-... address or checksum.",
+        errRecipient: "Invalid bs:... address or checksum.",
         errAmount: "Enter a valid amount ≥ 0.00000001 BIT.",
-        errFee: "Gas fee must be an integer between 1 and 210 Units.",
+        errFee: "Gas fee must be between 0.00000001 and 0.00000210 BIT.",
         errBalance: "Insufficient balance for amount + gas fee.",
         blockFound: "Valid Block #%d mined! Reward: +%s BIT",
-        txConfirmed: "Tx mined in Block #%d! Auto Fee: %s Units",
+        txConfirmed: "Tx mined in Block #%d! Auto Fee: %s BIT",
         miningStopped: "Mining stopped immediately.",
         modalSettingsTitle: "Node & Mining Settings",
         setNodeUrlLbl: "Consensus Node URL",
@@ -886,7 +887,7 @@
         coinIdle: "Ketuk koin untuk mulai menambang",
         coinActive: "Mining dSHA256 • Ketuk untuk stop",
         statHashrate: "Hashrate",
-        statUptime: "Waktu Aktif • Diff 21",
+        statUptime: "Waktu Aktif • Diff 18",
         mineOne: "Tambang 1 Blok (Eco)",
         stopBtn: "Stop Mining",
         navWallet: "Dompet / 12w",
@@ -907,7 +908,7 @@
         aboutHalvingVal: "Setiap 2.100 Blok",
         aboutHalvingSub: "Reward berkurang 50%",
         aboutGasFee: "Gas Fee Transaksi",
-        aboutGasFeeVal: "Otomatis (1–210 Unit)",
+        aboutGasFeeVal: "Otomatis (0.00000001 BIT)",
         aboutCloseBtn: "Mengerti",
         welcomeDesc: "Buat dompet Bit 12 kata baru atau masuk dengan passphrase 12 kata atau private key.",
         currentAddr: "Alamat Aktif",
@@ -931,13 +932,13 @@
         histCapLabel: "/ 2.100.000,00000000",
         histHeight: "Tinggi Blok",
         closeBtn: "Tutup",
-        sendRecipientLbl: "Alamat Tujuan (bct-...)",
+        sendRecipientLbl: "Alamat Tujuan (bs:...)",
         sendAmountLbl: "Jumlah (BIT)",
-        sendFeeLbl: "Gas (Otomatis • 1–210 Unit)",
+        sendFeeLbl: "Gas (Otomatis • 0.000000.. BIT)",
         availableLbl: "Tersedia:",
         submitSendBtn: "Kirim & Tambang Tx",
         walletDetailsTitle: "Detail Dompet & Kunci Akses",
-        walletDetailsHint: "Simpan Frasa 12 Kata dan Private Key Anda dengan aman serta jangan bagikan ke siapa pun. Bagikan hanya Wallet Address (bct-...) untuk menerima BIT.",
+        walletDetailsHint: "Simpan Frasa 12 Kata dan Private Key Anda dengan aman serta jangan bagikan ke siapa pun. Bagikan hanya Wallet Address (bs:...) untuk menerima BIT.",
         detailPhraseLbl: "Frasa 12 Kata (Passphrase)",
         detailPrivKeyLbl: "Private Key (Hex)",
         detailAddressLbl: "Wallet Address (Alamat Dompet)",
@@ -949,12 +950,12 @@
         backupExported: "Cadangan JSON berhasil diekspor.",
         backupImported: "Cadangan JSON berhasil diimpor.",
         errBackupFile: "File cadangan JSON tidak valid.",
-        errRecipient: "Alamat bct-... atau checksum tidak valid.",
+        errRecipient: "Alamat bs:... atau checksum tidak valid.",
         errAmount: "Masukkan jumlah valid ≥ 0,00000001 BIT.",
-        errFee: "Gas fee harus bilangan bulat 1 sampai 210 Unit.",
+        errFee: "Gas fee harus antara 0.00000001 dan 0.00000210 BIT.",
         errBalance: "Saldo tidak cukup untuk jumlah + gas fee.",
         blockFound: "Blok Valid #%d ditambang! Reward: +%s BIT",
-        txConfirmed: "Tx masuk Blok #%d! Fee Otomatis: %s Unit",
+        txConfirmed: "Tx masuk Blok #%d! Fee Otomatis: %s BIT",
         miningStopped: "Penambangan dihentikan seketika.",
         modalSettingsTitle: "Pengaturan Node & Mining",
         setNodeUrlLbl: "URL Node Konsensus",
@@ -1431,8 +1432,11 @@
     }
 
     async function validateBitcentAddress(addr) {
-      if (typeof addr !== "string" || !addr.startsWith(ADDRESS_PREFIX)) return false;
-      const hexPart = addr.slice(ADDRESS_PREFIX.length);
+      if (typeof addr !== "string") return false;
+      const lowerAddr = addr.trim().toLowerCase();
+      const matchedPrefix = LEGACY_ADDRESS_PREFIXES.find((p) => lowerAddr.startsWith(p));
+      if (!matchedPrefix) return false;
+      const hexPart = lowerAddr.slice(matchedPrefix.length);
       if (!/^[0-9a-f]{38}$/.test(hexPart)) return false;
       const digest32 = hexPart.slice(0, 32);
       const checksum6 = hexPart.slice(32);
@@ -1502,12 +1506,14 @@
         }
       }
 
+      const heightNum = Math.max(0, Number(nextIndex || 0));
+      const halvingSteps = Math.floor(heightNum / Number(HALVING_INTERVAL));
       const activeMiners = getActiveMinersCount();
       const minerDifficultyBoost = activeMiners > 1
         ? (activeMiners - 1) * 2 + Math.floor(Math.log2(activeMiners))
         : 0;
 
-      const computedDiff = BASE_DIFFICULTY + minerDifficultyBoost;
+      const computedDiff = BASE_DIFFICULTY + halvingSteps + minerDifficultyBoost;
       const serverSuggested = Number(remoteNodeStats.nextDifficulty || 0);
       const mergedDiff = Math.max(computedDiff, serverSuggested);
       return Math.min(MAX_DIFFICULTY, Math.max(BASE_DIFFICULTY, mergedDiff));
@@ -1515,25 +1521,29 @@
 
     function calculateNetworkAutoGasFeeCents() {
       const height = Math.max(0, state.chain.length - 1);
-      const diff = getDynamicDifficulty(height + 1);
+      const nextH = height + 1;
+      const halvingSteps = Math.floor(nextH / Number(HALVING_INTERVAL));
+      const diff = getDynamicDifficulty(nextH);
       const activeMiners = getActiveMinersCount();
       const diffFactor = Math.max(0, diff - BASE_DIFFICULTY);
+      const halvingFactor = halvingSteps * 3;
       const heightFactor = Math.floor(height / 500);
       const minerFactor = Math.max(0, activeMiners - 1) * 2;
-      const rawFee = 1 + diffFactor + heightFactor + minerFactor;
+      const rawFee = 1 + diffFactor + halvingFactor + heightFactor + minerFactor;
       const clamped = Math.min(Number(MAX_FEE_CENTS), Math.max(Number(MIN_FEE_CENTS), rawFee));
       return BigInt(clamped);
     }
 
     function syncAutoGasAcrossWindows(forceOverwrite = false) {
       const autoFee = calculateNetworkAutoGasFeeCents();
+      const formattedFeeBit = `${formatCents(autoFee)} BIT`;
       const feeInput = document.getElementById("inpSendFeeCent");
       if (feeInput) {
-        if (forceOverwrite || !feeInput.dataset.userEdited) {
-          feeInput.value = autoFee.toString();
+        if (forceOverwrite || !feeInput.dataset.userEdited || feeInput.readOnly) {
+          feeInput.value = formattedFeeBit;
         }
       }
-      setTextSafe("valAboutGasFee", `Auto (${autoFee.toString()} Units)`);
+      setTextSafe("valAboutGasFee", `Auto (${formattedFeeBit})`);
       return autoFee;
     }
 
@@ -1703,7 +1713,7 @@
         index: 0,
         prevHash: "0".repeat(64),
         timestamp: 1735689600,
-        difficulty: BASE_DIFFICULTY,
+        difficulty: 16,
         activeMiners: 1,
         nonce: 0,
         miner: "GENESIS",
@@ -2792,7 +2802,7 @@
       }
 
       const activeAddr = state.wallet && state.wallet.address ? state.wallet.address : null;
-      setTextSafe("btnHeaderAddr", activeAddr || "bct-create-or-signin");
+      setTextSafe("btnHeaderAddr", activeAddr || "bs:create-or-signin");
 
       const balCents = getBalanceCents(activeAddr);
       setTextSafe("valBalanceBct", formatCents(balCents));
@@ -3381,11 +3391,9 @@
 
       const feeInput = document.getElementById("inpSendFeeCent");
       if (feeInput) {
-        feeInput.oninput = () => {
-          feeInput.dataset.userEdited = "1";
-        };
+        feeInput.dataset.userEdited = "";
       }
-      syncAutoGasAcrossWindows(false);
+      syncAutoGasAcrossWindows(true);
 
       const avail = getBalanceCents(state.wallet.address);
       document.getElementById("valAvailableToSend").textContent = `${formatCents(avail)} BIT`;
@@ -3562,11 +3570,7 @@
       try {
         const toAddr = String(document.getElementById("inpSendTo").value || "").trim().toLowerCase();
         const amtRaw = String(document.getElementById("inpSendAmount").value || "").trim();
-        const feeInputEl = document.getElementById("inpSendFeeCent");
-        const autoFeeCents = calculateNetworkAutoGasFeeCents();
-        const feeRaw = feeInputEl && feeInputEl.dataset.userEdited
-          ? String(feeInputEl.value || "").trim()
-          : autoFeeCents.toString();
+        const feeCents = calculateNetworkAutoGasFeeCents();
 
         if (!(await validateBitcentAddress(toAddr))) {
           setToast(t.errRecipient, true);
@@ -3579,11 +3583,6 @@
           return;
         }
 
-        if (!/^\d+$/.test(feeRaw)) {
-          setToast(t.errFee, true);
-          return;
-        }
-        const feeCents = BigInt(feeRaw);
         if (feeCents < MIN_FEE_CENTS || feeCents > MAX_FEE_CENTS) {
           setToast(t.errFee, true);
           return;
@@ -3638,7 +3637,7 @@
           ? String(blockRef.index)
           : String(Math.max(0, state.chain.length - 1));
         setToast(
-          t.txConfirmed.replace("%d", confirmedIndex).replace("%s", feeCents.toString()),
+          t.txConfirmed.replace("%d", confirmedIndex).replace("%s", formatCents(feeCents)),
           false
         );
       } catch (err) {
