@@ -710,6 +710,7 @@
 
   <script>
     const KNOWN_NODE_CANDIDATES_KEY = "bitcent_known_node_urls";
+    const RESET_GUARD_KEY = "bitcent_reset_genesis_2026_12_v1";
     const DEFAULT_CANDIDATE_NODES = [
       "http://127.0.0.1:3000",
       "http://localhost:3000"
@@ -1185,7 +1186,9 @@
         try {
           const tx = db.transaction(IDB_STORE_NAME, "readwrite");
           const store = tx.objectStore(IDB_STORE_NAME);
-          const req = store.put(serializedValue, IDB_RECORD_KEY);
+          const req = serializedValue === null
+            ? store.delete(IDB_RECORD_KEY)
+            : store.put(serializedValue, IDB_RECORD_KEY);
           req.onsuccess = () => {
             db.close();
             resolve(true);
@@ -1882,7 +1885,7 @@
       return null;
     }
 
-    // Pertahankan blok & saldo lokal/tersimpan; hanya ambil rantai jika node punya rantai lebih panjang & valid
+    // Ganti node tanpa menghapus blok & saldo lokal yang sudah ditambang
     async function setBitcentNodeUrl(newUrl, shouldReload = false) {
       const clean = String(newUrl || "").trim().replace(/\/+$/, "");
       if (!/^https?:\/\//i.test(clean)) return false;
@@ -1890,6 +1893,7 @@
       rememberCandidateNodeUrl(clean);
       try {
         localStorage.setItem("bitcent_node_url", clean);
+        localStorage.setItem(RESET_GUARD_KEY, "1");
       } catch (_) {}
       await saveToStorage();
       if (shouldReload) {
@@ -1924,7 +1928,7 @@
           remoteNodeStats.nextDifficulty = data.nextDifficulty;
         }
 
-        // Gabungkan rantai dari node hanya jika lebih panjang & lulus verifikasi ketat
+        // Pertahankan rantai lokal & saldo; hanya terima rantai remote jika lebih panjang & valid
         const remoteChain = Array.isArray(data.chain)
           ? data.chain
           : (Array.isArray(data.blocks) ? data.blocks : null);
@@ -2448,7 +2452,6 @@
       return bal > 0n ? bal : 0n;
     }
 
-    // Simpan seluruh state.chain dan walletsVault agar blok & saldo tetap ada saat ganti node / reload
     function buildStorageSnapshot(compact = false) {
       const slimVault = {};
       if (state.walletsVault && typeof state.walletsVault === "object") {
@@ -2519,6 +2522,7 @@
 
     async function saveStorageHardened() {
       try {
+        try { localStorage.setItem(RESET_GUARD_KEY, "1"); } catch (_) {}
         const payload = buildStorageSnapshot(false);
         const encrypted = await encryptJsonPayload(payload);
         const idbPayload = encrypted || payload;
@@ -2544,6 +2548,21 @@
 
     async function saveToStorage() {
       return saveStorageHardened();
+    }
+
+    async function purgeOldMinedDataOnce() {
+      let alreadyPurged = false;
+      try {
+        alreadyPurged = localStorage.getItem(RESET_GUARD_KEY) === "1";
+      } catch (_) {}
+      if (alreadyPurged) return false;
+
+      for (const k of [STORAGE_KEY, ENC_STORAGE_KEY, ...LEGACY_STORAGE_KEYS]) {
+        try { localStorage.removeItem(k); } catch (_) {}
+      }
+      await writeToIndexedDb(null);
+      try { localStorage.setItem(RESET_GUARD_KEY, "1"); } catch (_) {}
+      return true;
     }
 
     function normalizeImportedPayload(parsed) {
@@ -2626,11 +2645,26 @@
       }
     }
 
-    // Pulihkan snapshot rantai & dompet terbaik yang valid dari IndexedDB / localStorage
     async function loadFromStorage() {
       const genesis = await makeGenesisBlock();
-      let bestNorm = null;
+      const didPurge = await purgeOldMinedDataOnce();
 
+      if (didPurge) {
+        state.chain = [genesis];
+        state.mempool = [];
+        state.walletsVault = {};
+        state.hashrate = 0;
+        state.peakHashrate = 0;
+        state.hashrateCurve = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+        state.powLogs = [];
+        state.uptimeSeconds = 0;
+        state.isAutoMining = false;
+        state.isBusyMining = false;
+        await saveToStorage();
+        return;
+      }
+
+      let bestNorm = null;
       const candidates = [];
       const idbRaw = await readFromIndexedDb();
       if (idbRaw) candidates.push(idbRaw);
